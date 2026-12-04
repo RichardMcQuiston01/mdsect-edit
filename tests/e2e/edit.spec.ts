@@ -165,7 +165,10 @@ test('asks before closing the window with unsaved changes', async () => {
     .getByRole('dialog')
     .getByRole('button', { name: "Don't Save" })
     .evaluate((button) => {
-      (button as unknown as { click: () => void }).click();
+      // Click after evaluate returns, so the call does not race the close.
+      setTimeout(() => {
+        (button as unknown as { click: () => void }).click();
+      }, 0);
     });
   await closed;
 });
