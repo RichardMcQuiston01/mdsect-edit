@@ -19,7 +19,7 @@ The app should let a user:
 - Insert a link to another file or section from a picker.
 - See link and layout problems, and reading-level scores, as they work.
 
-**Status:** planned. Nothing is built yet.
+**Status:** M0 (scaffold) is in progress on `feature/m0-scaffold`.
 
 [Back to Top](#roadmap)
 
@@ -30,12 +30,16 @@ These are the starting choices. Change them here if they stop fitting.
 | Area | Choice | Why |
 |---|---|---|
 | Shell | Electron | mdsect is Node and TypeScript, so it runs in the main process with no bridge. |
+| Build | electron-vite | One Vite config builds main, preload, and renderer. Main is ESM, which mdsect needs. |
 | UI | Vite, React, TypeScript | Matches the usual stack. A single-page app needs no server. |
+| TypeScript | 6.0, pinned | typescript-eslint does not support TypeScript 7 yet. |
+| Lint | ESLint with typescript-eslint (strict, type-checked) and eslint-config-prettier | Catches bugs. Prettier owns formatting. |
 | Editor | CodeMirror 6 | Small, fast, and good Markdown support. Monaco is heavier. |
 | Preview | markdown-it | Renders GitHub-style Markdown. Heading ids must match mdsect slugs. |
 | mdsect | Import as a library, pin the version | Faster than running the CLI, and returns structured results. |
 | Packaging | electron-builder, NSIS installer | Standard for Windows. |
-| Tests | `node:test` for logic, Playwright for the UI | Keeps logic tests free of the UI. |
+| Tests | `node:test` for logic, Playwright for the UI | Keeps logic tests free of the UI. Node 22 runs `.ts` tests with no build step. |
+| Formatting | Prettier for code, mdsect for Markdown | Prettier would reflow the tables and menus that mdsect owns. |
 
 Tauri was considered. It makes a smaller app, but it needs Rust and a Node sidecar to run mdsect. Revisit only if install size becomes a problem.
 
@@ -44,18 +48,22 @@ Tauri was considered. It makes a smaller app, but it needs Rust and a Node sidec
 ## Architecture
 
 - **Main process** reads and writes files, watches the project folder, and calls mdsect. It is the only code that touches disk.
-- **Preload script** exposes a small, typed API to the UI. Context isolation stays on and Node access stays off in the UI.
+- **Preload script** exposes a small, typed API to the UI as `window.mdsect`. Context isolation and the sandbox stay on, and Node access stays off in the UI. The preload is built as CommonJS, since a sandboxed preload cannot be ESM.
+- **Shared types** for messages live in `src/shared/ipc.ts`. Both sides import them.
 - **Renderer** holds UI state and never imports mdsect directly.
 - **Messages** are JSON. Every call returns a result the UI checks (`ok` with a value, or an error with a clear message). Errors never cross the boundary as thrown exceptions.
 - **Line endings** are kept as mdsect keeps them. The app never rewrites a file's CRLF or LF.
 - **Undo** for multi-file operations uses a snapshot of the affected files taken before the change.
-- **Dry run first.** Moves and restyles show the planned change (mdsect `--dry-run`) before they write.
+- **Dry run first.** Moves and restyles show the planned change before they write. Restyle renders the changed doc in memory. Moves use `moveSections` with `dryRun`.
+- **mdsect is ESM only.** It runs in the main process, which is built as ESM. The renderer never imports it, not even its types.
 
-Check the exact function names and signatures in mdsect's `dist/index.d.ts` before wiring each one. Do not guess.
+Check the exact function names and signatures in mdsect's `dist/index.d.ts` before wiring each one. Do not guess. The milestones below name the library calls from mdsect 0.1.0. CLI-only commands such as `list` and `sync` map to library calls.
 
 [Back to Top](#roadmap)
 
 ## Milestones
+
+| [M0: Scaffold](#m0-scaffold) | [M1: Open and browse](#m1-open-and-browse) | [M2: Edit](#m2-edit) | [M3: Move between files](#m3-move-between-files) | [M4: Links and new files](#m4-links-and-new-files) | [M5: Quality](#m5-quality) | [M6: Ship](#m6-ship) | [Later](#later) |
 
 ### M0: Scaffold
 
@@ -67,21 +75,21 @@ Check the exact function names and signatures in mdsect's `dist/index.d.ts` befo
 ### M1: Open and browse
 
 - Open a folder as a project. Show its `.md` files, with `README.md` first.
-- Outline tree for the selected file, from mdsect `list`.
+- Outline tree for the selected file, from `readDoc` and `outline`.
 - Read-only preview, with clicks on the outline scrolling to the section.
-- Problems panel from mdsect `check`.
+- Problems panel from `checkFile`.
 
 ### M2: Edit
 
 - CodeMirror editor with save, dirty markers, and a prompt on close.
-- Edit one section at a time (mdsect `set`) or the whole file.
-- Add, remove, and reorder sections. The top menu updates after each change.
-- Save keeps line endings exactly as they were.
+- Edit one section at a time (`setBody`) or the whole file.
+- Add, remove, and reorder sections (`addSection`, `removeSections`, `moveSections` in one file). The top menu updates after each change.
+- Save keeps line endings exactly as they were (`renderDoc` uses the doc's `eol`).
 
 ### M3: Move between files
 
 - Drag a section from one file's outline to another, or use a Move dialog.
-- Options for `--stub`, `--into`, and `--copy`, with a preview of what changes in each file.
+- `moveSections` options `stub`, `into`, and `copy`, with a preview of what changes in each file.
 - A report of the links that were rewritten, in both files and in sibling files.
 - Undo for the whole move.
 
@@ -89,13 +97,13 @@ Check the exact function names and signatures in mdsect's `dist/index.d.ts` befo
 
 - Link picker: choose a file, then a section, and insert a correct relative link.
 - New file from the linked-file style, with Back to README links already in place.
-- Restyle an existing file (mdsect `restyle`) after showing the preview.
-- New project from the README template.
+- Restyle an existing file (`restyle`) after showing the preview.
+- New project from the README template (`readmeTemplate`).
 
 ### M5: Quality
 
-- Reading-level panel (mdsect `grade`) that lists the longest sentences and jumps to them.
-- Problems panel items jump to the line. A one-click fix runs mdsect `sync` where it applies.
+- Reading-level panel (`gradeMarkdown`) that lists the longest sentences and jumps to them.
+- Problems panel items jump to the line. A one-click fix re-renders the file (`readDoc`, `renderDoc`, `writeText`) where it applies.
 - Settings for the grade limit and for default author, email, and website.
 
 ### M6: Ship
@@ -117,11 +125,13 @@ Check the exact function names and signatures in mdsect's `dist/index.d.ts` befo
 
 ## Open Questions
 
-- **Unsaved edits and file-based moves.** mdsect works on files. Decide whether the app saves before every operation or passes in-memory text. Saving first is simpler.
+- **Unsaved edits and file-based moves.** Settled by the API. Edits inside one file work on an in-memory `Doc`. `moveSections` takes file paths, so the app saves both files before a move.
 - **Auto-save.** Off by default, or on with snapshots?
 - **File watching.** If another tool changes a file, how does the app reload without losing edits?
 - **Code signing.** Which certificate, and is an unsigned first release acceptable?
-- **mdsect gaps.** Anything the app needs that the library does not expose becomes an issue on the mdsect repo first. The app does not reimplement layout rules.
+- **mdsect gaps.** Anything the app needs that the library does not expose becomes an issue on the mdsect repo first. The app does not reimplement layout rules. Known gaps:
+  - A `moveSections` dry run lists the files it would write, but not their new text. M3 needs that text for its preview.
+- **Preview heading ids.** markdown-it ids must match mdsect slugs, but the renderer may not import mdsect. Plan: the main process sends the slugs from `outline`.
 
 [Back to Top](#roadmap)
 

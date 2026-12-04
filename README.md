@@ -19,13 +19,36 @@ Work happens in a "Markdown Project": a folder of linked Markdown files. `README
 
 ## Getting Started
 
+MDSect Editor is in early development. There is no installer yet. These steps run it from source.
+
 ### Prerequisites
+
+- Windows 10 or 11 for the packaged app. Development also works on macOS and Linux.
+- [Node.js](https://nodejs.org/) 22.18 or later, with npm.
 
 ### Installation
 
+```bash
+git clone https://github.com/RichardMcQuiston01/mdsect-edit.git
+cd mdsect-edit
+npm ci
+```
+
 ### Usage
 
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the app with hot reload. |
+| `npm run build` | Builds the main, preload, and renderer code into `out/`. |
+| `npm test` | Runs the logic tests with `node:test`. |
+| `npm run lint` | Runs ESLint. |
+| `npm run typecheck` | Checks types without building. |
+| `npm run format:check` | Checks code formatting with Prettier. |
+| `npm run dist:win` | Builds the Windows installer into `release/`. |
+
 ### Examples
+
+Right now the app opens one window. It shows a check that the `mdsect` library loaded and parsed a sample file. Opening a project folder comes in milestone M1. See [ROADMAP.md](./ROADMAP.md).
 
 [Back to Top](#table-of-contents)
 
