@@ -4,6 +4,14 @@
   font-family: 'Segoe UI', system-ui, sans-serif;
 }
 
+/* CodeMirror fills its pane and scrolls inside it. */
+.editor-host .cm-editor {
+  height: 100%;
+}
+.editor-host .cm-scroller {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+}
+
 /* GitHub-like styles for rendered Markdown. */
 @layer components {
   .markdown-preview {
