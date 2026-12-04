@@ -33,6 +33,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: UI tests (Playwright on Electron)
+        run: npm run test:e2e
       - name: Check docs layout
         run: npx mdsect check README.md ROADMAP.md CHANGELOG.md
       - name: Package Windows installer
