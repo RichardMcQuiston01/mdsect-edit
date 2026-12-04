@@ -13,9 +13,7 @@
 
 Windows application for creating and editing Markdown files using the mdsect NPM library.
 
-```TO REMOVE AFTER READING:  I think of the overall idea as you create a "Markdown Project" where the "Project" contains several files.  The default file in a "Project" is README.md, but there can be several linked files(e.g. GETTING_STARTED.md).  An editor should be able to easily jump between files in a given Project Folder.  It should be able to move sections between Files whereby any Table of Contents are updated in the process.  Creating links between files is simplified.
-
-```
+Work happens in a "Markdown Project": a folder of linked Markdown files. `README.md` is the default file, and it can link to others such as `GETTING_STARTED.md`. You can jump between the files in a project, move sections from one file to another with every menu and link updated, and add links between files without typing paths. See [ROADMAP.md](./ROADMAP.md) for the plan.
 
 [Back to Top](#table-of-contents)
 
