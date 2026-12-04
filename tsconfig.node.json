@@ -9,6 +9,11 @@
     "src/main/**/*.ts",
     "src/preload/**/*.ts",
     "src/shared/**/*.ts",
+    "src/renderer/src/**/*.test.ts",
+    "src/renderer/src/links.ts",
+    "src/renderer/src/markdown.ts",
+    "tests/**/*.ts",
+    "playwright.config.ts",
     "electron.vite.config.ts"
   ]
 }
