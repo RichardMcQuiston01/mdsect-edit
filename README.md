@@ -51,11 +51,14 @@ npm ci
 
 1. Start the app and choose **Open Folder**. Pick a folder of Markdown files.
 2. The **Files** list shows every `.md` file, with `README.md` first.
-3. Pick a file. The preview shows it, and the **Outline** lists its headings.
-4. Click a heading in the outline to jump to it. Links to other files in the project open those files.
-5. The **Problems** panel lists what `mdsect check` finds in the file.
+3. Pick a file. The editor and the preview show it, and the **Outline** lists its headings.
+4. Click a heading in the outline to jump to it in the preview. Links to other files in the project open those files.
+5. Edit the whole file, or pick one section in the **Edit** list to work on it alone. Click **Apply section** to put it back in the file.
+6. Use the buttons beside each section in the outline to edit, move, or remove it. Add a section with the box under the outline. The top menu updates each time.
+7. Press **Ctrl+S** to save. The file keeps its line endings. The app asks before you leave a file with unsaved changes.
+8. The **Problems** panel lists what `mdsect check` finds in the saved file.
 
-The app only reads files for now. Editing comes in milestone M2. See [ROADMAP.md](./ROADMAP.md).
+Moving sections between files comes in milestone M3. See [ROADMAP.md](./ROADMAP.md).
 
 [Back to Top](#table-of-contents)
 

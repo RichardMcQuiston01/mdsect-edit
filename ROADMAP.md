@@ -19,7 +19,7 @@ The app should let a user:
 - Insert a link to another file or section from a picker.
 - See link and layout problems, and reading-level scores, as they work.
 
-**Status:** M0 (scaffold) is done. M1 (open and browse) is in progress on `feature/m1-open-browse`.
+**Status:** M0 (scaffold) and M1 (open and browse) are done. M2 (edit) is in progress on `feature/m2-edit`.
 
 [Back to Top](#roadmap)
 
@@ -54,6 +54,8 @@ Tauri was considered. It makes a smaller app, but it needs Rust and a Node sidec
 - **Messages** are JSON. Every call returns a result the UI checks (`ok` with a value, or an error with a clear message). Errors never cross the boundary as thrown exceptions.
 - **Line endings** are kept as mdsect keeps them. The app never rewrites a file's CRLF or LF.
 - **Undo** for multi-file operations uses a snapshot of the affected files taken before the change.
+- **Edits are text in, text out.** The renderer sends its unsaved text and a section edit. Main runs `parseDoc`, the mdsect op, then `renderDoc`, and sends the new text back. Only Save writes to disk.
+- **The editor keeps line endings.** CodeMirror's line separator is set to the file's own ending, and the text is read back with `sliceDoc`, never `doc.toString()`, which always uses LF.
 - **Dry run first.** Moves and restyles show the planned change before they write. Restyle renders the changed doc in memory. Moves use `moveSections` with `dryRun`.
 - **mdsect is ESM only.** It runs in the main process, which is built as ESM. The renderer never imports it, not even its types.
 
@@ -83,7 +85,7 @@ Check the exact function names and signatures in mdsect's `dist/index.d.ts` befo
 
 - CodeMirror editor with save, dirty markers, and a prompt on close.
 - Edit one section at a time (`setBody`) or the whole file.
-- Add, remove, and reorder sections (`addSection`, `removeSections`, `moveSections` in one file). The top menu updates after each change.
+- Add, remove, and reorder sections (`addSection`, `removeSections`, and `removeSections` then `insertSections` to reorder). The top menu updates after each change. `moveSections` is not used here, since it works on files and the edit is not saved yet.
 - Save keeps line endings exactly as they were (`renderDoc` uses the doc's `eol`).
 
 ### M3: Move between files
@@ -131,6 +133,8 @@ Check the exact function names and signatures in mdsect's `dist/index.d.ts` befo
 - **Code signing.** Which certificate, and is an unsigned first release acceptable?
 - **mdsect gaps.** Anything the app needs that the library does not expose becomes an issue on the mdsect repo first. The app does not reimplement layout rules. Known gaps:
   - A `moveSections` dry run lists the files it would write, but not their new text. M3 needs that text for its preview.
+  - `checkFile` only reads a saved file. The Problems panel shows results as of the last save until a text-based check exists.
+  - There is no op to rename a section. Rename it by editing the whole file for now.
 - **Images in the preview.** Relative images do not show yet. The window's security policy blocks local files. Decide how to serve them, for example a custom protocol limited to the project folder.
 - **Reload.** M1 reads a file each time it is opened. There is no folder watch or refresh button yet. This ties into the file watching question above.
 

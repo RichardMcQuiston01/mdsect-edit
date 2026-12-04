@@ -64,7 +64,10 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - `src/renderer`: the React UI. It reaches the main process only through `window.mdsect`.
 - `src/shared/ipc.ts`: channel names, `IpcResult<T>`, and the `EditorApi` type. Change it first when adding a call.
 - The renderer sends paths relative to the open project. `src/main/project.ts` checks every path stays inside the project before main reads it.
-- UI tests stub the folder dialog with `app.evaluate` and build their fixture project in a temp folder at run time.
+- UI tests stub the folder dialog with `app.evaluate` and build their fixture project in a temp folder at run time. `tests/e2e/launchApp.ts` does both.
+- Section edits go through `src/main/editing.ts`: `parseDoc`, one mdsect op, `renderDoc`. The renderer never edits Markdown structure itself.
+- Read CodeMirror text with `state.sliceDoc()`. `doc.toString()` always joins lines with LF and would break CRLF files.
+- The window will not close while there are unsaved changes (`src/main/closeGuard.ts`). Scripts that type into the editor must answer the prompt before closing.
 - Relative imports use the `.ts` extension, so `node --test` can run sources directly.
 - Prettier skips `*.md`. mdsect owns Markdown layout.
 - TypeScript is pinned to 6.0 until typescript-eslint supports 7.
