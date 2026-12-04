@@ -6,6 +6,11 @@
 
 ## Unreleased
 
+- M2 edit: a CodeMirror 6 editor beside the live preview. Edit the whole file or one section at a time (`setBody`).
+- Add, remove, and reorder sections from the outline. mdsect rebuilds the top menu and Back to Top links after each change.
+- Save with the Save button or Ctrl+S. The file is written exactly as edited, so CRLF and LF files keep their line endings.
+- Unsaved changes show a dot in the file list. The app asks before switching files, opening a folder, or closing the window.
+- The Problems panel says when its results are from the last save.
 - M1 open and browse: open a folder as a project, list its `.md` files with `README.md` first, and show each file's outline, preview, and problems.
 - The preview uses markdown-it with raw HTML off. Heading ids come from mdsect's `outline`. Links to other project files open them, and web links open in the browser.
 - The main process only reads `.md` files inside the open project folder.

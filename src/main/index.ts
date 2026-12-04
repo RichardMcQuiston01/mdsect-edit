@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { app, BrowserWindow, shell } from 'electron';
 
+import { registerCloseGuard } from './closeGuard.ts';
 import { registerIpcHandlers } from './ipcHandlers.ts';
 
 const mainDir = fileURLToPath(new URL('.', import.meta.url));
@@ -20,6 +21,8 @@ function createMainWindow(): BrowserWindow {
       sandbox: true,
     },
   });
+
+  registerCloseGuard(window);
 
   window.once('ready-to-show', () => {
     window.show();

@@ -1,42 +1,21 @@
-import { rm } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
 
 import {
-  _electron as electron,
-  expect,
-  test,
-  type ElectronApplication,
-  type Page,
-} from '@playwright/test';
+  launchWithProject,
+  type EditorWindow,
+  type LaunchedApp,
+} from './launchApp.ts';
 
-import type { EditorApi } from '../../src/shared/ipc.ts';
-import { createProjectFixture } from './projectFixture.ts';
-
-/** The page's global object, as the preload script sets it up. */
-type EditorWindow = { mdsect: EditorApi; require?: unknown };
-
-let app: ElectronApplication;
+let launched: LaunchedApp;
 let page: Page;
-let projectRoot: string;
 
 test.beforeAll(async () => {
-  projectRoot = await createProjectFixture();
-  // Chromium refuses to run as root (CI containers) without --no-sandbox.
-  const asRoot = process.getuid?.() === 0;
-  app = await electron.launch({
-    args: [...(asRoot ? ['--no-sandbox'] : []), '.'],
-  });
-  // Answer the folder dialog with the fixture, since tests cannot click it.
-  await app.evaluate(({ dialog }, root) => {
-    dialog.showOpenDialog = () =>
-      Promise.resolve({ canceled: false, filePaths: [root] });
-  }, projectRoot);
-  page = await app.firstWindow();
-  await page.getByRole('button', { name: 'Open Folder' }).click();
+  launched = await launchWithProject();
+  page = launched.page;
 });
 
 test.afterAll(async () => {
-  await app.close();
-  await rm(projectRoot, { recursive: true, force: true });
+  await launched.close();
 });
 
 test('lists the project files with README.md first', async () => {
@@ -60,7 +39,9 @@ test('scrolls the preview to a section from the outline', async () => {
     .getByTestId('file-list')
     .getByRole('button', { name: 'GUIDE.md' })
     .click();
-  const outline = page.getByTestId('outline').getByRole('button');
+  const outline = page
+    .getByTestId('outline')
+    .locator('li > button:first-child');
   await expect(outline).toHaveText(['Guide', 'Setup', 'Usage']);
 
   const usage = page.getByTestId('preview').locator('[id="usage"]');
@@ -79,7 +60,7 @@ test('follows a preview link to a section in another file', async () => {
     .getByRole('link', { name: 'the usage guide' })
     .click();
   await expect(
-    page.getByTestId('outline').getByRole('button').first()
+    page.getByTestId('outline').locator('li > button:first-child').first()
   ).toHaveText('Guide');
   await expect(
     page.getByTestId('preview').locator('[id="usage"]')

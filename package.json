@@ -33,6 +33,10 @@
     "@richardmcquiston01/mdsect": "0.1.0"
   },
   "devDependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.2",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
@@ -41,6 +45,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "codemirror": "6.0.2",
     "electron": "45.6.1",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
