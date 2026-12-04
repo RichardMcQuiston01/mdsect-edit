@@ -1,0 +1,47 @@
+import { rm } from 'node:fs/promises';
+
+import {
+  _electron as electron,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test';
+
+import type { EditorApi } from '../../src/shared/ipc.ts';
+import { createProjectFixture } from './projectFixture.ts';
+
+/** The page's global object, as the preload script sets it up. */
+export type EditorWindow = { mdsect: EditorApi; require?: unknown };
+
+export interface LaunchedApp {
+  app: ElectronApplication;
+  page: Page;
+  projectRoot: string;
+  close: () => Promise<void>;
+}
+
+/** Starts the built app and opens a fresh fixture project in it. */
+export async function launchWithProject(): Promise<LaunchedApp> {
+  const projectRoot = await createProjectFixture();
+  // Chromium refuses to run as root (CI containers) without --no-sandbox.
+  const asRoot = process.getuid?.() === 0;
+  const app = await electron.launch({
+    args: [...(asRoot ? ['--no-sandbox'] : []), '.'],
+  });
+  // Answer the folder dialog with the fixture, since tests cannot click it.
+  await app.evaluate(({ dialog }, root) => {
+    dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: false, filePaths: [root] });
+  }, projectRoot);
+  const page = await app.firstWindow();
+  await page.getByRole('button', { name: 'Open Folder' }).click();
+  await page.getByTestId('file-list').waitFor();
+  return {
+    app,
+    page,
+    projectRoot,
+    close: async () => {
+      if (app.windows().length > 0) await app.close();
+      await rm(projectRoot, { recursive: true, force: true });
+    },
+  };
+}
