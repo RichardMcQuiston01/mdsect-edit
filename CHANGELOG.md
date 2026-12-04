@@ -6,6 +6,12 @@
 
 ## Unreleased
 
+- M3 move between files: move or copy sections to another file with a Move dialog, or drag a section from the outline onto a file in the list.
+- Place a section at the end, before or after a section, or inside one. Choose to copy it or to leave a link behind.
+- The preview shows a diff for each file that will change, plus the links that change, before anything is written.
+- **Undo move** puts every file back. It refuses if a file changed after the move.
+- Moves need saved files. The app offers to save first.
+- Added the `diff` package (9.0.0) to build the move preview.
 - M2 edit: a CodeMirror 6 editor beside the live preview. Edit the whole file or one section at a time (`setBody`).
 - Add, remove, and reorder sections from the outline. mdsect rebuilds the top menu and Back to Top links after each change.
 - Save with the Save button or Ctrl+S. The file is written exactly as edited, so CRLF and LF files keep their line endings.
