@@ -19,7 +19,7 @@ The app should let a user:
 - Insert a link to another file or section from a picker.
 - See link and layout problems, and reading-level scores, as they work.
 
-**Status:** M0 (scaffold) is in progress on `feature/m0-scaffold`.
+**Status:** M0 (scaffold) is done. M1 (open and browse) is in progress on `feature/m1-open-browse`.
 
 [Back to Top](#roadmap)
 
@@ -31,11 +31,11 @@ These are the starting choices. Change them here if they stop fitting.
 |---|---|---|
 | Shell | Electron | mdsect is Node and TypeScript, so it runs in the main process with no bridge. |
 | Build | electron-vite | One Vite config builds main, preload, and renderer. Main is ESM, which mdsect needs. |
-| UI | Vite, React, TypeScript | Matches the usual stack. A single-page app needs no server. |
+| UI | Vite, React, TypeScript, Tailwind CSS 4 | Matches the usual stack. A single-page app needs no server. |
 | TypeScript | 6.0, pinned | typescript-eslint does not support TypeScript 7 yet. |
 | Lint | ESLint with typescript-eslint (strict, type-checked) and eslint-config-prettier | Catches bugs. Prettier owns formatting. |
 | Editor | CodeMirror 6 | Small, fast, and good Markdown support. Monaco is heavier. |
-| Preview | markdown-it | Renders GitHub-style Markdown. Heading ids must match mdsect slugs. |
+| Preview | markdown-it, raw HTML off | Renders GitHub-style Markdown. Heading ids come from mdsect's `outline`, matched by level and text, so the renderer never makes its own slugs. |
 | mdsect | Import as a library, pin the version | Faster than running the CLI, and returns structured results. |
 | Packaging | electron-builder, NSIS installer | Standard for Windows. |
 | Tests | `node:test` for logic, Playwright for the UI | Keeps logic tests free of the UI. Node 22 runs `.ts` tests with no build step. |
@@ -131,7 +131,8 @@ Check the exact function names and signatures in mdsect's `dist/index.d.ts` befo
 - **Code signing.** Which certificate, and is an unsigned first release acceptable?
 - **mdsect gaps.** Anything the app needs that the library does not expose becomes an issue on the mdsect repo first. The app does not reimplement layout rules. Known gaps:
   - A `moveSections` dry run lists the files it would write, but not their new text. M3 needs that text for its preview.
-- **Preview heading ids.** markdown-it ids must match mdsect slugs, but the renderer may not import mdsect. Plan: the main process sends the slugs from `outline`.
+- **Images in the preview.** Relative images do not show yet. The window's security policy blocks local files. Decide how to serve them, for example a custom protocol limited to the project folder.
+- **Reload.** M1 reads a file each time it is opened. There is no folder watch or refresh button yet. This ties into the file watching question above.
 
 [Back to Top](#roadmap)
 

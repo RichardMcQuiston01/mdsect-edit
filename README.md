@@ -41,6 +41,7 @@ npm ci
 | `npm run dev` | Starts the app with hot reload. |
 | `npm run build` | Builds the main, preload, and renderer code into `out/`. |
 | `npm test` | Runs the logic tests with `node:test`. |
+| `npm run test:e2e` | Builds the app and runs the Playwright UI tests. |
 | `npm run lint` | Runs ESLint. |
 | `npm run typecheck` | Checks types without building. |
 | `npm run format:check` | Checks code formatting with Prettier. |
@@ -48,7 +49,13 @@ npm ci
 
 ### Examples
 
-Right now the app opens one window. It shows a check that the `mdsect` library loaded and parsed a sample file. Opening a project folder comes in milestone M1. See [ROADMAP.md](./ROADMAP.md).
+1. Start the app and choose **Open Folder**. Pick a folder of Markdown files.
+2. The **Files** list shows every `.md` file, with `README.md` first.
+3. Pick a file. The preview shows it, and the **Outline** lists its headings.
+4. Click a heading in the outline to jump to it. Links to other files in the project open those files.
+5. The **Problems** panel lists what `mdsect check` finds in the file.
+
+The app only reads files for now. Editing comes in milestone M2. See [ROADMAP.md](./ROADMAP.md).
 
 [Back to Top](#table-of-contents)
 

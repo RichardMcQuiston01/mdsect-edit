@@ -52,6 +52,7 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - `npm run dev`: run the app with hot reload.
 - `npm run build`: build `out/` with electron-vite.
 - `npm test`: run `node:test` on `src/**/*.test.ts` (Node 22 strips types, so there is no build step).
+- `npm run test:e2e`: build, then run the Playwright tests in `tests/e2e` against Electron. On Linux without a display, wrap it in `xvfb-run -a`.
 - `npm run lint`, `npm run typecheck`, `npm run format:check`: the same checks CI runs.
 - `npm run dist:win`: build the NSIS installer into `release/`.
 - `npx mdsect check README.md ROADMAP.md CHANGELOG.md`: check the docs layout, as CI does.
@@ -62,6 +63,8 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - `src/preload`: builds to CommonJS (`index.cjs`) because the window is sandboxed.
 - `src/renderer`: the React UI. It reaches the main process only through `window.mdsect`.
 - `src/shared/ipc.ts`: channel names, `IpcResult<T>`, and the `EditorApi` type. Change it first when adding a call.
+- The renderer sends paths relative to the open project. `src/main/project.ts` checks every path stays inside the project before main reads it.
+- UI tests stub the folder dialog with `app.evaluate` and build their fixture project in a temp folder at run time.
 - Relative imports use the `.ts` extension, so `node --test` can run sources directly.
 - Prettier skips `*.md`. mdsect owns Markdown layout.
 - TypeScript is pinned to 6.0 until typescript-eslint supports 7.
