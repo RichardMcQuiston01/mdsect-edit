@@ -10,10 +10,19 @@ import {
 } from '../shared/ipc.ts';
 import { analyzeText, applySectionEdit, parseSectionEdit } from './editing.ts';
 import { loadMarkdownFile } from './markdownFile.ts';
+import { MoveSession, parseMoveRequest } from './moves.ts';
 import { listMarkdownFiles, resolveProjectFile } from './project.ts';
 
 /** The folder the user opened. Only files inside it can be read. */
 let projectRoot: string | null = null;
+
+/** Move previews and undo for the open project. Reset with the project. */
+let moveSession: MoveSession | null = null;
+
+const noProject = {
+  ok: false,
+  error: 'No project is open. Open a folder first.',
+} as const;
 
 async function openProject(
   sender: Electron.WebContents
@@ -33,6 +42,7 @@ async function openProject(
     const files = await listMarkdownFiles(root);
     if (!files.ok) return files;
     projectRoot = root;
+    moveSession = new MoveSession(root);
     return {
       ok: true,
       value: { name: basename(root), root, files: files.value },
@@ -92,5 +102,19 @@ export function registerIpcHandlers(): void {
       if (!parsedEdit.ok) return parsedEdit;
       return applySectionEdit(text, parsedEdit.value);
     }
+  );
+
+  ipcMain.handle(ipcChannels.previewMove, (_event, request: unknown) => {
+    if (moveSession === null) return noProject;
+    const parsed = parseMoveRequest(request);
+    return parsed.ok ? moveSession.preview(parsed.value) : parsed;
+  });
+
+  ipcMain.handle(ipcChannels.applyMove, (_event, previewId: unknown) =>
+    moveSession === null ? noProject : moveSession.apply(previewId)
+  );
+
+  ipcMain.handle(ipcChannels.undoMove, () =>
+    moveSession === null ? noProject : moveSession.undo()
   );
 }

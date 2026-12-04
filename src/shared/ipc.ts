@@ -23,6 +23,8 @@ export interface OutlineHeading {
   text: string;
   level: number;
   slug: string;
+  /** Index of the `##` section it is in. -1 for the menu, -2 for the title. */
+  section: number;
 }
 
 /** One `##` section as mdsect parsed it. The body has LF line breaks. */
@@ -62,6 +64,78 @@ export interface EditedText {
   analysis: TextAnalysis;
 }
 
+/** Where moved text goes in the destination file. */
+export type MovePlacement =
+  { kind: 'end' } | { kind: 'after' | 'before' | 'into'; heading: string };
+
+/** A move or copy of sections from one project file to another. */
+export interface MoveRequest {
+  /** Source and destination, relative to the project root. */
+  source: string;
+  destination: string;
+  /** Section headings, or `Section > Subsection` for an H3. */
+  selectors: string[];
+  placement: MovePlacement;
+  /** Leave the heading behind with a link to the new place. */
+  stub: boolean;
+  /** Copy instead of move. */
+  copy: boolean;
+}
+
+/** One line of a diff: ' ' same, '-' removed, '+' added. */
+export interface DiffLine {
+  kind: ' ' | '-' | '+';
+  text: string;
+}
+
+export interface DiffHunk {
+  oldStart: number;
+  newStart: number;
+  lines: DiffLine[];
+}
+
+/**
+ * A link that a move added to or removed from a file, as found by mdsect's
+ * `findLinks`. A rewritten link shows as one removed and one added.
+ */
+export interface LinkChange {
+  kind: 'added' | 'removed';
+  /** 1-based line, in the new text for added links, the old for removed. */
+  line: number;
+  /** The link target, such as `./GUIDE.md#usage`. */
+  link: string;
+}
+
+/** How one file changes in a move. */
+export interface FileChange {
+  path: string;
+  hunks: DiffHunk[];
+  links: LinkChange[];
+}
+
+/** What a move will do, from running mdsect on a copy of the files. */
+export interface MovePreview {
+  /** Pass to `applyMove` to make exactly this change. */
+  previewId: number;
+  moved: string[];
+  changes: FileChange[];
+  warnings: string[];
+}
+
+/** What a move did. */
+export interface MoveReport {
+  moved: string[];
+  changes: FileChange[];
+  warnings: string[];
+  /** How many moves can be undone. */
+  undoDepth: number;
+}
+
+export interface UndoReport {
+  restored: string[];
+  undoDepth: number;
+}
+
 export const ipcChannels = {
   openProject: 'project:open',
   readFile: 'project:read-file',
@@ -71,6 +145,9 @@ export const ipcChannels = {
   setDirty: 'editor:set-dirty',
   closeRequested: 'app:close-requested',
   closeWindow: 'app:close-window',
+  previewMove: 'move:preview',
+  applyMove: 'move:apply',
+  undoMove: 'move:undo',
 } as const;
 
 /** The API the preload script exposes to the renderer as `window.mdsect`. */
@@ -94,4 +171,10 @@ export interface EditorApi {
   onCloseRequested(listener: () => void): () => void;
   /** Closes the window without asking again. */
   closeWindow(): void;
+  /** Shows what a move will change. Writes nothing in the project. */
+  previewMove(request: MoveRequest): Promise<IpcResult<MovePreview>>;
+  /** Makes the previewed move, after snapshotting the files it changes. */
+  applyMove(previewId: number): Promise<IpcResult<MoveReport>>;
+  /** Puts back the files of the last move. */
+  undoMove(): Promise<IpcResult<UndoReport>>;
 }

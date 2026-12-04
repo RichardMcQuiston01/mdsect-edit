@@ -58,10 +58,10 @@ describe('loadMarkdownFile', () => {
     assert.deepEqual(result.value.outline, {
       ok: true,
       value: [
-        { text: 'Guide', level: 1, slug: 'guide' },
-        { text: 'Setup', level: 2, slug: 'setup' },
-        { text: 'Windows', level: 3, slug: 'windows' },
-        { text: 'Usage', level: 2, slug: 'usage' },
+        { text: 'Guide', level: 1, slug: 'guide', section: -2 },
+        { text: 'Setup', level: 2, slug: 'setup', section: 0 },
+        { text: 'Windows', level: 3, slug: 'windows', section: 0 },
+        { text: 'Usage', level: 2, slug: 'usage', section: 1 },
       ],
     });
     assert.deepEqual(result.value.problems, { ok: true, value: [] });

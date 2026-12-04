@@ -9,9 +9,9 @@ describe('renderMarkdown', () => {
     const html = renderMarkdown(
       '# Guide\n\n## Set up, fast!\n\n## Set up, fast!\n',
       [
-        { text: 'Guide', level: 1, slug: 'guide' },
-        { text: 'Set up, fast!', level: 2, slug: 'set-up-fast' },
-        { text: 'Set up, fast!', level: 2, slug: 'set-up-fast-1' },
+        { text: 'Guide', level: 1, slug: 'guide', section: -2 },
+        { text: 'Set up, fast!', level: 2, slug: 'set-up-fast', section: 0 },
+        { text: 'Set up, fast!', level: 2, slug: 'set-up-fast-1', section: 1 },
       ]
     );
     assert.match(html, /<h1 id="guide">Guide<\/h1>/);
@@ -21,8 +21,8 @@ describe('renderMarkdown', () => {
 
   it('skips headings inside code fences, as mdsect does', () => {
     const html = renderMarkdown('# A\n\n```\n## Not a heading\n```\n\n## B\n', [
-      { text: 'A', level: 1, slug: 'a' },
-      { text: 'B', level: 2, slug: 'b' },
+      { text: 'A', level: 1, slug: 'a', section: -2 },
+      { text: 'B', level: 2, slug: 'b', section: 0 },
     ]);
     assert.match(html, /<h2 id="b">B<\/h2>/);
   });
