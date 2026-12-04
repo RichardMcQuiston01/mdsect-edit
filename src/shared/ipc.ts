@@ -8,23 +8,44 @@
 export type IpcResult<T> =
   { ok: true; value: T } | { ok: false; error: string };
 
-/** What the M0 wiring check reports back from mdsect. */
-export interface MdsectProbe {
-  /** Title of the sample document, as parsed by mdsect. */
-  title: string;
-  /** `##` headings, in page order, with the anchor mdsect gives each one. */
-  sections: Array<{ text: string; slug: string }>;
-  /** Line ending mdsect detected and kept: `LF` or `CRLF`. */
+/** An open Markdown Project: a folder and the `.md` files inside it. */
+export interface ProjectInfo {
+  /** Folder name, for display. */
+  name: string;
+  /** Absolute folder path, for display only. Calls use relative paths. */
+  root: string;
+  /** Paths relative to the root, with `/` separators. `README.md` first. */
+  files: string[];
+}
+
+/** One heading, in page order, with the anchor mdsect gives it. */
+export interface OutlineHeading {
+  text: string;
+  level: number;
+  slug: string;
+}
+
+/** Everything the UI shows for one file. */
+export interface MarkdownFile {
+  /** Path relative to the project root, with `/` separators. */
+  path: string;
+  text: string;
   eol: 'LF' | 'CRLF';
-  /** True when parse then render gives back the input text unchanged. */
-  roundTrips: boolean;
+  /** Headings from mdsect, or an error when mdsect cannot parse the file. */
+  outline: IpcResult<OutlineHeading[]>;
+  /** Problems from mdsect's check. An empty list means the file is clean. */
+  problems: IpcResult<string[]>;
 }
 
 export const ipcChannels = {
-  mdsectProbe: 'mdsect:probe',
+  openProject: 'project:open',
+  readFile: 'project:read-file',
 } as const;
 
 /** The API the preload script exposes to the renderer as `window.mdsect`. */
 export interface EditorApi {
-  probe(): Promise<IpcResult<MdsectProbe>>;
+  /** Asks the user for a folder. Resolves to `null` if they cancel. */
+  openProject(): Promise<IpcResult<ProjectInfo | null>>;
+  /** Reads one file of the open project. */
+  readFile(relativePath: string): Promise<IpcResult<MarkdownFile>>;
 }

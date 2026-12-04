@@ -3,6 +3,8 @@ out
 dist
 release
 coverage
+test-results
+playwright-report
 package-lock.json
 # Markdown layout is owned by mdsect (mdsect sync / check), not Prettier.
 *.md

@@ -1,10 +1,9 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, shell } from 'electron';
 
-import { ipcChannels } from '../shared/ipc.ts';
-import { probeMdsect } from './mdsectProbe.ts';
+import { registerIpcHandlers } from './ipcHandlers.ts';
 
 const mainDir = fileURLToPath(new URL('.', import.meta.url));
 
@@ -34,6 +33,11 @@ function createMainWindow(): BrowserWindow {
     return { action: 'deny' };
   });
 
+  // The page never navigates away. Links are handled by the UI.
+  window.webContents.on('will-navigate', (event) => {
+    event.preventDefault();
+  });
+
   const devServerUrl = process.env['ELECTRON_RENDERER_URL'];
   const loaded = devServerUrl
     ? window.loadURL(devServerUrl)
@@ -43,10 +47,6 @@ function createMainWindow(): BrowserWindow {
   });
 
   return window;
-}
-
-function registerIpcHandlers(): void {
-  ipcMain.handle(ipcChannels.mdsectProbe, () => probeMdsect());
 }
 
 app
