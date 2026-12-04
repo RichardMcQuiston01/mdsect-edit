@@ -1,4 +1,4 @@
-# Project Title
+# MDSect Editor
 
 - Author: [Richard McQuiston](mailto:richard.mcquiston01@gmail.com)
 - Website: https://richardmcquiston.com/
@@ -10,6 +10,12 @@
 | [Overview](#overview) | [Getting Started](#getting-started) | [Buy Me a Coffee](#buy-me-a-coffee) | [License](#license) | [Copyright](#copyright) |
 
 ## Overview
+
+Windows application for creating and editing Markdown files using the mdsect NPM library.
+
+```TO REMOVE AFTER READING:  I think of the overall idea as you create a "Markdown Project" where the "Project" contains several files.  The default file in a "Project" is README.md, but there can be several linked files(e.g. GETTING_STARTED.md).  An editor should be able to easily jump between files in a given Project Folder.  It should be able to move sections between Files whereby any Table of Contents are updated in the process.  Creating links between files is simplified.
+
+```
 
 [Back to Top](#table-of-contents)
 
