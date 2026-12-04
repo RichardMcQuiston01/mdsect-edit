@@ -4,13 +4,17 @@ import {
   ipcChannels,
   type EditorApi,
   type IpcResult,
-  type MdsectProbe,
+  type MarkdownFile,
+  type ProjectInfo,
 } from '../shared/ipc.ts';
 
 /** Turns a failed IPC call into an error result, so callers never see a throw. */
-async function invoke<T>(channel: string): Promise<IpcResult<T>> {
+async function invoke<T>(
+  channel: string,
+  ...args: unknown[]
+): Promise<IpcResult<T>> {
   try {
-    return (await ipcRenderer.invoke(channel)) as IpcResult<T>;
+    return (await ipcRenderer.invoke(channel, ...args)) as IpcResult<T>;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { ok: false, error: `The call to ${channel} failed: ${reason}` };
@@ -18,7 +22,9 @@ async function invoke<T>(channel: string): Promise<IpcResult<T>> {
 }
 
 const api: EditorApi = {
-  probe: () => invoke<MdsectProbe>(ipcChannels.mdsectProbe),
+  openProject: () => invoke<ProjectInfo | null>(ipcChannels.openProject),
+  readFile: (relativePath) =>
+    invoke<MarkdownFile>(ipcChannels.readFile, relativePath),
 };
 
 contextBridge.exposeInMainWorld('mdsect', api);
