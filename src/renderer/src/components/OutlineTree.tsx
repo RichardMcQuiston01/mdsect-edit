@@ -1,5 +1,8 @@
 import type { IpcResult, OutlineHeading } from '../../../shared/ipc.ts';
 
+/** Drag data type for a section selector, dropped on the file list. */
+export const sectionDragType = 'application/x-mdsect-selector';
+
 interface OutlineTreeProps {
   outline: IpcResult<OutlineHeading[]> | null;
   /** Headings of the `##` sections, in order. Only these can be edited. */
@@ -10,6 +13,8 @@ interface OutlineTreeProps {
   onEditSection: (heading: string) => void;
   onMoveSection: (heading: string, direction: 'up' | 'down') => void;
   onRemoveSection: (heading: string) => void;
+  /** Opens the Move dialog for a section or `Section > Subsection`. */
+  onMoveToFile: (selector: string) => void;
 }
 
 /** Indent per heading level below the title. */
@@ -26,6 +31,7 @@ export function OutlineTree({
   onEditSection,
   onMoveSection,
   onRemoveSection,
+  onMoveToFile,
 }: OutlineTreeProps) {
   if (outline === null) return null;
   if (!outline.ok) {
@@ -41,9 +47,22 @@ export function OutlineTree({
         const sectionIndex =
           heading.level === 2 ? sectionHeadings.indexOf(heading.text) : -1;
         const isSection = sectionIndex >= 0;
+        const parent = sectionHeadings[heading.section];
+        // mdsect moves `##` sections and `###` subsections between files.
+        const selector = isSection
+          ? heading.text
+          : heading.level === 3 && parent !== undefined
+            ? `${parent} > ${heading.text}`
+            : null;
         return (
           <li
             key={heading.slug}
+            draggable={selector !== null}
+            onDragStart={(event) => {
+              if (selector === null) return;
+              event.dataTransfer.setData(sectionDragType, selector);
+              event.dataTransfer.effectAllowed = 'move';
+            }}
             className="group flex items-center hover:bg-slate-100 aria-[current=true]:bg-amber-50"
             aria-current={isSection && heading.text === activeSection}
           >
@@ -60,6 +79,19 @@ export function OutlineTree({
             >
               {heading.text}
             </button>
+            {selector !== null && (
+              <button
+                type="button"
+                aria-label={`Move ${heading.text} to another file`}
+                title="Move to another file"
+                className={isSection ? actionClass : `${actionClass} mr-2`}
+                onClick={() => {
+                  onMoveToFile(selector);
+                }}
+              >
+                ⇄
+              </button>
+            )}
             {isSection && (
               <span className="flex shrink-0 gap-0.5 pr-2">
                 <button
