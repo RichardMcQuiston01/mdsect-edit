@@ -30,7 +30,8 @@
     "dist:dir": "npm run build && electron-builder --dir"
   },
   "dependencies": {
-    "@richardmcquiston01/mdsect": "0.1.0"
+    "@richardmcquiston01/mdsect": "0.1.0",
+    "diff": "9.0.0"
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.2",

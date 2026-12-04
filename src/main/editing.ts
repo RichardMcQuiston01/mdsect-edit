@@ -20,10 +20,11 @@ function analyzeDoc(doc: Doc): TextAnalysis {
   return {
     outline: {
       ok: true,
-      value: outline(doc).map(({ text, level, slug }) => ({
+      value: outline(doc).map(({ text, level, slug, section }) => ({
         text,
         level,
         slug,
+        section,
       })),
     },
     sections: doc.sections.map(({ heading, body }) => ({ heading, body })),

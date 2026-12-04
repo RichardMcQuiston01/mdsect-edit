@@ -57,6 +57,28 @@ export async function createProjectFixture(): Promise<string> {
   await writeFile(join(root, 'GUIDE.md'), guideLines.join('\n'));
   await writeFile(join(root, 'WINDOWS.md'), guideLines.join('\r\n'));
   await writeFile(join(root, 'untitled.md'), 'This file has no title.\n');
+  // A CRLF file with its own sections, for moves into it.
+  await writeFile(
+    join(root, 'TARGET.md'),
+    [
+      '# Target',
+      '',
+      '[Back to README](./README.md)',
+      '',
+      '| [Intro](#intro) |',
+      '',
+      '## Intro',
+      '',
+      'Moved text lands here.',
+      '',
+      '[Back to Top](#target)',
+      '',
+      '---',
+      '',
+      '[Back to README](./README.md)',
+      '',
+    ].join('\r\n')
+  );
   await mkdir(join(root, 'docs'));
   await writeFile(
     join(root, 'docs', 'NOTES.md'),

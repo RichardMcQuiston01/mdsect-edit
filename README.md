@@ -57,8 +57,9 @@ npm ci
 6. Use the buttons beside each section in the outline to edit, move, or remove it. Add a section with the box under the outline. The top menu updates each time.
 7. Press **Ctrl+S** to save. The file keeps its line endings. The app asks before you leave a file with unsaved changes.
 8. The **Problems** panel lists what `mdsect check` finds in the saved file.
-
-Moving sections between files comes in milestone M3. See [ROADMAP.md](./ROADMAP.md).
+9. To move a section to another file, click its move button in the outline. Pick the file and where it goes, then click **Preview**. The preview shows each file that will change and the links that change.
+10. You can also drag a section from the outline onto a file in the **Files** list.
+11. Click **Undo move** to put every file back.
 
 [Back to Top](#table-of-contents)
 

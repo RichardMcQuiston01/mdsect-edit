@@ -23,6 +23,7 @@ test('lists the project files with README.md first', async () => {
     'README.md',
     'docs/NOTES.md',
     'GUIDE.md',
+    'TARGET.md',
     'untitled.md',
     'WINDOWS.md',
   ]);

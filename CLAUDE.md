@@ -66,6 +66,8 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - The renderer sends paths relative to the open project. `src/main/project.ts` checks every path stays inside the project before main reads it.
 - UI tests stub the folder dialog with `app.evaluate` and build their fixture project in a temp folder at run time. `tests/e2e/launchApp.ts` does both.
 - Section edits go through `src/main/editing.ts`: `parseDoc`, one mdsect op, `renderDoc`. The renderer never edits Markdown structure itself.
+- Moves between files go through `MoveSession` in `src/main/moves.ts`. Preview runs `moveSections` on a temp copy, apply checks each file against the preview, and undo only restores files that still match the move.
+- The e2e fixture has `TARGET.md` (CRLF) as a move destination with no clashing headings.
 - Read CodeMirror text with `state.sliceDoc()`. `doc.toString()` always joins lines with LF and would break CRLF files.
 - The window will not close while there are unsaved changes (`src/main/closeGuard.ts`). Scripts that type into the editor must answer the prompt before closing.
 - Relative imports use the `.ts` extension, so `node --test` can run sources directly.

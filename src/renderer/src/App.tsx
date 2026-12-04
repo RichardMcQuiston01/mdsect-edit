@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type {
   MarkdownFile,
+  MoveReport,
   ProjectInfo,
   SectionEdit,
   TextAnalysis,
@@ -13,6 +14,7 @@ import {
 } from './components/ChoiceDialog.tsx';
 import { Editor } from './components/Editor.tsx';
 import { FileList } from './components/FileList.tsx';
+import { MoveDialog } from './components/MoveDialog.tsx';
 import { OutlineTree } from './components/OutlineTree.tsx';
 import { Preview, type ScrollRequest } from './components/Preview.tsx';
 import { ProblemsPanel } from './components/ProblemsPanel.tsx';
@@ -40,6 +42,13 @@ interface EditSession {
 
 type UnsavedChoice = 'save' | 'discard' | 'cancel';
 type RemoveChoice = 'remove' | 'cancel';
+type SaveFirstChoice = 'save' | 'cancel';
+
+/** The section being moved, and the file it was dropped on, if any. */
+interface MoveTarget {
+  selector: string;
+  destination: string | null;
+}
 
 /** Wait after typing before mdsect re-reads the outline. */
 const analyzeDelayMs = 250;
@@ -56,6 +65,9 @@ export function App() {
   const [project, setProject] = useState<ProjectInfo | null>(null);
   const [session, setSessionState] = useState<EditSession | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null);
+  const [undoDepth, setUndoDepth] = useState(0);
   const [scrollRequest, setScrollRequest] = useState<ScrollRequest | null>(
     null
   );
@@ -175,6 +187,22 @@ export function App() {
     return save();
   }, [ask, save]);
 
+  /** Moves work on saved files. Asks to save first. True means go ahead. */
+  const ensureSaved = useCallback(async (): Promise<boolean> => {
+    const current = sessionRef.current;
+    if (!isDirty(current)) return true;
+    const choice = await ask<SaveFirstChoice>({
+      title: 'Save first',
+      message: `Moves work on saved files. Save your changes to ${current?.saved.path ?? 'this file'} first?`,
+      choices: [
+        { value: 'save', label: 'Save', primary: true },
+        { value: 'cancel', label: 'Cancel' },
+      ],
+      cancelValue: 'cancel',
+    });
+    return choice === 'save' && save();
+  }, [ask, save]);
+
   const loadFile = useCallback(
     async (path: string, slug: string | null = null) => {
       const result = await window.mdsect.readFile(path);
@@ -221,6 +249,8 @@ export function App() {
     }
     if (result.value === null) return;
     setError(null);
+    setNotice(null);
+    setUndoDepth(0);
     setProject(result.value);
     setSession(null);
     const firstFile = result.value.files[0];
@@ -277,6 +307,41 @@ export function App() {
       cancelValue: 'cancel',
     });
     if (choice === 'remove') await applyEdit({ kind: 'remove', heading });
+  }
+
+  async function openMoveDialog(
+    selector: string,
+    destination: string | null
+  ): Promise<void> {
+    if (await ensureSaved()) setMoveTarget({ selector, destination });
+  }
+
+  /** Reloads the open file after other code changed it on disk. */
+  async function reloadOpenFile(): Promise<void> {
+    const path = sessionRef.current?.saved.path;
+    if (path !== undefined) await loadFile(path);
+  }
+
+  function handleMoveApplied(report: MoveReport): void {
+    setUndoDepth(report.undoDepth);
+    setNotice(
+      `Moved ${report.moved.join(', ')}. ${String(report.changes.length)} files changed.`
+    );
+    void reloadOpenFile();
+  }
+
+  async function undoMove(): Promise<boolean> {
+    if (!(await ensureSaved())) return false;
+    const result = await window.mdsect.undoMove();
+    if (!result.ok) {
+      setError(result.error);
+      return false;
+    }
+    setError(null);
+    setUndoDepth(result.value.undoDepth);
+    setNotice(`Undid the move. Put back ${result.value.restored.join(', ')}.`);
+    await reloadOpenFile();
+    return true;
   }
 
   function handleEditorChange(value: string): void {
@@ -366,7 +431,35 @@ export function App() {
             )}
           </span>
         )}
+        <span className="flex-1" />
+        {undoDepth > 0 && (
+          <button
+            type="button"
+            onClick={() => void undoMove()}
+            className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100"
+          >
+            Undo move
+          </button>
+        )}
       </header>
+
+      {notice && !error && (
+        <p
+          role="status"
+          className="flex border-b border-sky-200 bg-sky-50 px-4 py-1 text-sm text-sky-900"
+        >
+          <span className="flex-1">{notice}</span>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => {
+              setNotice(null);
+            }}
+          >
+            ✕
+          </button>
+        </p>
+      )}
 
       {error && (
         <p
@@ -394,6 +487,9 @@ export function App() {
                   selectedPath={session?.saved.path ?? null}
                   dirty={dirty}
                   onSelect={(path) => void openFile(path)}
+                  onDropSection={(path, selector) =>
+                    void openMoveDialog(selector, path)
+                  }
                 />
               </div>
             </section>
@@ -412,6 +508,9 @@ export function App() {
                     void applyEdit({ kind: 'move', heading, direction })
                   }
                   onRemoveSection={(heading) => void removeSection(heading)}
+                  onMoveToFile={(selector) =>
+                    void openMoveDialog(selector, null)
+                  }
                 />
               </div>
               {session && (
@@ -516,6 +615,20 @@ export function App() {
             />
           </main>
         </div>
+      )}
+
+      {moveTarget && project && session && (
+        <MoveDialog
+          source={session.saved.path}
+          selector={moveTarget.selector}
+          files={project.files}
+          initialDestination={moveTarget.destination}
+          onApplied={handleMoveApplied}
+          onUndo={undoMove}
+          onClose={() => {
+            setMoveTarget(null);
+          }}
+        />
       )}
 
       {dialog && (

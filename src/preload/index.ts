@@ -6,8 +6,11 @@ import {
   type IpcResult,
   type EditedText,
   type MarkdownFile,
+  type MovePreview,
+  type MoveReport,
   type ProjectInfo,
   type TextAnalysis,
+  type UndoReport,
 } from '../shared/ipc.ts';
 
 /** Turns a failed IPC call into an error result, so callers never see a throw. */
@@ -47,6 +50,11 @@ const api: EditorApi = {
   closeWindow: () => {
     ipcRenderer.send(ipcChannels.closeWindow);
   },
+  previewMove: (request) =>
+    invoke<MovePreview>(ipcChannels.previewMove, request),
+  applyMove: (previewId) =>
+    invoke<MoveReport>(ipcChannels.applyMove, previewId),
+  undoMove: () => invoke<UndoReport>(ipcChannels.undoMove),
 };
 
 contextBridge.exposeInMainWorld('mdsect', api);
