@@ -6,6 +6,11 @@
 
 ## Unreleased
 
+- M6 ship: a Release workflow builds the installer on a `vX.Y.Z` tag on `main` and uploads it to a draft GitHub release.
+- Auto-update from GitHub releases with `electron-updater` (pinned at 6.8.11). A banner offers **Restart to update**.
+- The installer adds **Open folder in MDSect Editor** to Explorer. The app opens a folder passed on its command line.
+- An **About** dialog with the app and mdsect versions, and the Ko-fi donate link.
+- An app icon. Releases ship unsigned until a certificate is chosen.
 - M5 quality: a **Reading level** panel grades the text as you type (`gradeMarkdown`). It lists the longest sentences, and a click jumps to one.
 - Problems that name a line jump to it. The layout problem has a **Fix layout** button that rebuilds the menu and links in the editor. Save to keep it, or press Ctrl+Z.
 - **Settings** for the grade limit and the author details used by New Project.

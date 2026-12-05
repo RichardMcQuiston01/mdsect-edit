@@ -19,7 +19,7 @@ The app should let a user:
 - Insert a link to another file or section from a picker.
 - See link and layout problems, and reading-level scores, as they work.
 
-**Status:** M0 to M4 are done. M5 (quality) is in progress on `feature/m5-quality`.
+**Status:** M0 to M5 are done. M6 (ship) is in progress on `feature/m6-ship`.
 
 [Back to Top](#roadmap)
 
@@ -60,6 +60,9 @@ Tauri was considered. It makes a smaller app, but it needs Rust and a Node sidec
 - **Moves are checked and undoable.** Apply first checks that no file changed since the preview. After the move, each file must match the preview, or the app puts every file back. Undo restores the old text only if the files still match the move, so it never loses later changes. Restyles work the same way. `ChangeSession` in `src/main/changes.ts` holds this logic for both.
 - **Fix layout edits text, not the file.** The Problems panel's fix runs `parseDoc` then `renderDoc` on the editor text, like a section edit. You see the change in the editor, Save writes it, and Ctrl+Z undoes it. This is safer than writing the file at once with `readDoc`, `renderDoc`, and `writeText`.
 - **Settings live in the user's profile** as `settings.json`: the grade limit (8 by default) and the author details for new projects.
+- **Releases are drafts.** A `vX.Y.Z` tag on `main` runs the Release workflow. It builds the NSIS installer and uploads it, with `latest.yml`, to a draft GitHub release. Publishing the draft is the last, human step.
+- **Updates come from GitHub releases** through `electron-updater`. The installed app checks at start and downloads in the background. A banner offers a restart, or the update installs on quit. Development runs never update.
+- **The Explorer entry** is written by the installer (`build/installer.nsh`) for the current user. It starts the app with the folder as its argument, and the app opens it as the project.
 - **mdsect is ESM only.** It runs in the main process, which is built as ESM. The renderer never imports it, not even its types.
 
 Check the exact function names and signatures in mdsect's `dist/index.d.ts` before wiring each one. Do not guess. The milestones below name the library calls from mdsect 0.1.0. CLI-only commands such as `list` and `sync` map to library calls.
@@ -133,7 +136,7 @@ Check the exact function names and signatures in mdsect's `dist/index.d.ts` befo
 - **Unsaved edits and file-based moves.** Settled by the API. Edits inside one file work on an in-memory `Doc`. `moveSections` takes file paths, so the app saves both files before a move.
 - **Auto-save.** Off by default, or on with snapshots?
 - **File watching.** If another tool changes a file, how does the app reload without losing edits?
-- **Code signing.** Which certificate, and is an unsigned first release acceptable?
+- **Code signing.** The first release ships unsigned, so SmartScreen warns on first run. The Release workflow signs when the `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` secrets are set. Still open: which certificate to buy.
 - **mdsect gaps.** Anything the app needs that the library does not expose becomes an issue on the mdsect repo first. The app does not reimplement layout rules. Known gaps:
   - A `moveSections` dry run lists the files it would write, but not their new text. M3 works around this by running the move on a temp copy. A dry run that returns the new text would remove the copy.
   - `checkFile` only reads a saved file. The Problems panel shows results as of the last save until a text-based check exists.

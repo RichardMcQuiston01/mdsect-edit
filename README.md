@@ -7,7 +7,7 @@
 
 ## Table of Contents
 
-| [Overview](#overview) | [Getting Started](#getting-started) | [Buy Me a Coffee](#buy-me-a-coffee) | [License](#license) | [Copyright](#copyright) |
+| [Overview](#overview) | [Getting Started](#getting-started) | [Releasing](#releasing) | [Buy Me a Coffee](#buy-me-a-coffee) | [License](#license) | [Copyright](#copyright) |
 
 ## Overview
 
@@ -67,6 +67,23 @@ npm ci
 16. The **Reading level** panel shows the grade as you type. Click a long sentence to jump to it.
 17. Click a problem with a line number to jump to it. Click **Fix layout** to rebuild the menu and links, then save.
 18. Click **Settings** to set the grade limit and your author details.
+19. In Explorer, right-click a folder and choose **Open folder in MDSect Editor**.
+20. When an update has downloaded, click **Restart to update**, or let it install when you quit.
+21. Click **About** for the version and the donate link.
+
+[Back to Top](#table-of-contents)
+
+## Releasing
+
+Releases are built by the Release workflow when a `vX.Y.Z` tag is pushed on `main`.
+
+1. On `dev`, set `version` in `package.json` and rename `Unreleased` in `CHANGELOG.md` to the new version.
+2. Merge `dev` into `staging`, then `staging` into `main`, with pull requests.
+3. Tag the merge commit on `main`, such as `git tag v0.1.0`, and push the tag.
+4. The workflow checks that the tag matches `package.json` and is on `main`. It runs every check, builds the installer, and uploads it with `latest.yml` to a draft release.
+5. Review the draft and publish it. Installed apps find the update the next time they start.
+
+The installer is not signed yet, so Windows SmartScreen warns on first run. Add the `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` secrets to sign it.
 
 [Back to Top](#table-of-contents)
 
