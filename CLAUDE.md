@@ -68,7 +68,9 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - Section edits go through `src/main/editing.ts`: `parseDoc`, one mdsect op, `renderDoc`. The renderer never edits Markdown structure itself.
 - Moves and restyles go through `ChangeSession` in `src/main/changes.ts`. `planMove` (`moves.ts`) runs `moveSections` on a temp copy, and `planRestyle` (`restyle.ts`) runs `restyle` in memory. Apply checks each file against the preview, and undo only restores files that still match the change.
 - New files and projects are made in `src/main/newFiles.ts`. It never overwrites a file.
-- The e2e fixture has `TARGET.md` (CRLF) as a move destination and `OLD.md` (old layout) for restyle. `launchApp.ts` points the app's settings at a temp folder.
+- Settings (grade limit, author details) are read and written by `src/main/settings.ts`. Reading grades come from `src/main/reading.ts`.
+- Fix layout is a `sync` section edit: it changes the editor text, not the file.
+- The e2e fixture has `TARGET.md` (CRLF) as a move destination and `OLD.md` (old layout, a long sentence, and a broken link) for restyle and the quality panels. `launchApp.ts` points the app's settings at a temp folder.
 - Read CodeMirror text with `state.sliceDoc()`. `doc.toString()` always joins lines with LF and would break CRLF files.
 - The window will not close while there are unsaved changes (`src/main/closeGuard.ts`). Scripts that type into the editor must answer the prompt before closing.
 - Relative imports use the `.ts` extension, so `node --test` can run sources directly.

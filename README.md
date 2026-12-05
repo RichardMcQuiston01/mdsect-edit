@@ -64,6 +64,9 @@ npm ci
 13. Click **+ New file** to start a linked file. It has a title and a Back to README link.
 14. Click **Restyle** to bring an older file into the layout. Preview the change first. **Undo restyle** puts it back.
 15. Click **New Project** to start a project from the standard README.
+16. The **Reading level** panel shows the grade as you type. Click a long sentence to jump to it.
+17. Click a problem with a line number to jump to it. Click **Fix layout** to rebuild the menu and links, then save.
+18. Click **Settings** to set the grade limit and your author details.
 
 [Back to Top](#table-of-contents)
 
