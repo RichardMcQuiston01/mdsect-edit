@@ -42,14 +42,15 @@ export function NewProjectDialog({
   // Fill in what the last new project used, unless the user typed already.
   useEffect(() => {
     let active = true;
-    void window.mdsect.authorDefaults().then((result) => {
+    void window.mdsect.getSettings().then((result) => {
       if (!active || !result.ok) return;
+      const saved = result.value.author;
       setRequest((current) => ({
         title: current.title,
-        authorName: current.authorName || result.value.authorName,
-        authorEmail: current.authorEmail || result.value.authorEmail,
-        website: current.website || result.value.website,
-        license: current.license || result.value.license,
+        authorName: current.authorName || saved.authorName,
+        authorEmail: current.authorEmail || saved.authorEmail,
+        website: current.website || saved.website,
+        license: current.license || saved.license,
       }));
     });
     return () => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type {
+  AppSettings,
   ChangeKind,
   ChangeReport,
   CreatedFile,
@@ -14,7 +15,11 @@ import {
   ChoiceDialog,
   type DialogRequest,
 } from './components/ChoiceDialog.tsx';
-import { Editor, type InsertRequest } from './components/Editor.tsx';
+import {
+  Editor,
+  type InsertRequest,
+  type RevealRequest,
+} from './components/Editor.tsx';
 import { FileList } from './components/FileList.tsx';
 import { LinkDialog } from './components/LinkDialog.tsx';
 import { MoveDialog } from './components/MoveDialog.tsx';
@@ -23,7 +28,9 @@ import { NewProjectDialog } from './components/NewProjectDialog.tsx';
 import { OutlineTree } from './components/OutlineTree.tsx';
 import { Preview, type ScrollRequest } from './components/Preview.tsx';
 import { ProblemsPanel } from './components/ProblemsPanel.tsx';
+import { ReadingPanel } from './components/ReadingPanel.tsx';
 import { RestyleDialog } from './components/RestyleDialog.tsx';
+import { SettingsDialog } from './components/SettingsDialog.tsx';
 
 /** A section open in the editor on its own. */
 interface SectionDraft {
@@ -57,7 +64,10 @@ interface MoveTarget {
 }
 
 /** Dialogs that open from a toolbar button. */
-type ToolDialog = 'link' | 'newFile' | 'newProject' | 'restyle';
+type ToolDialog = 'link' | 'newFile' | 'newProject' | 'restyle' | 'settings';
+
+/** Used until the saved settings load. Matches the main process default. */
+const defaultGradeLimit = 8;
 
 /** Wait after typing before mdsect re-reads the outline. */
 const analyzeDelayMs = 250;
@@ -82,6 +92,10 @@ export function App() {
   const [insertRequest, setInsertRequest] = useState<InsertRequest | null>(
     null
   );
+  const [revealRequest, setRevealRequest] = useState<RevealRequest | null>(
+    null
+  );
+  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [scrollRequest, setScrollRequest] = useState<ScrollRequest | null>(
     null
   );
@@ -235,6 +249,7 @@ export function App() {
         analysis: {
           outline: result.value.outline,
           sections: result.value.sections,
+          grade: result.value.grade,
         },
         analyzedText: result.value.text,
         section: null,
@@ -291,6 +306,9 @@ export function App() {
     setToolDialog(null);
     await showProject(created.project, created.path);
     setNotice(`Made a new project in ${created.project.root}.`);
+    // The new project saved its author details as the defaults.
+    const latest = await window.mdsect.getSettings();
+    if (latest.ok) setSettings(latest.value);
   }
 
   async function handleFileCreated(created: CreatedFile): Promise<void> {
@@ -328,6 +346,29 @@ export function App() {
     });
   }
 
+  /** Shows a line of the whole file in the editor. */
+  async function jumpToLine(line: number): Promise<void> {
+    const inSection = () => Boolean(sessionRef.current?.section);
+    if (inSection()) {
+      await editSection(null);
+      // The section draft could not be applied, so stay in the section.
+      if (inSection()) return;
+    }
+    setRevealRequest((previous) => ({
+      line,
+      id: (previous?.id ?? 0) + 1,
+    }));
+  }
+
+  /** Re-renders the file in the editor. Saving writes it. */
+  async function fixLayout(): Promise<void> {
+    if (await applyEdit({ kind: 'sync' })) {
+      setNotice(
+        'Rebuilt the top menu and links in the editor. Save to keep the change, or press Ctrl+Z to undo it.'
+      );
+    }
+  }
+
   async function applyEdit(edit: SectionEdit): Promise<boolean> {
     if (!(await commitSectionDraft())) return false;
     const current = sessionRef.current;
@@ -344,7 +385,8 @@ export function App() {
       analysis: result.value.analysis,
       analyzedText: result.value.text,
       section:
-        edit.kind === 'remove' && latest.section?.heading === edit.heading
+        edit.kind === 'sync' ||
+        (edit.kind === 'remove' && latest.section?.heading === edit.heading)
           ? null
           : latest.section,
     }));
@@ -436,6 +478,16 @@ export function App() {
     window.mdsect.setDirty(dirty);
   }, [dirty]);
 
+  useEffect(() => {
+    let active = true;
+    void window.mdsect.getSettings().then((result) => {
+      if (active && result.ok) setSettings(result.value);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Ctrl+S saves wherever the focus is, not only in the editor.
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
@@ -499,6 +551,16 @@ export function App() {
           </span>
         )}
         <span className="flex-1" />
+        <button
+          type="button"
+          disabled={settings === null}
+          onClick={() => {
+            setToolDialog('settings');
+          }}
+          className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-40"
+        >
+          Settings
+        </button>
         {undoDepth > 0 && undoKind !== null && (
           <button
             type="button"
@@ -682,6 +744,7 @@ export function App() {
                           : `File ${session.saved.path}`
                       }
                       insertRequest={insertRequest}
+                      revealRequest={revealRequest}
                       onChange={handleEditorChange}
                     />
                   </div>
@@ -702,10 +765,21 @@ export function App() {
             ) : (
               <p className="flex-1 p-6 text-slate-500">Choose a file.</p>
             )}
-            <ProblemsPanel
-              problems={session?.saved.problems ?? null}
-              stale={dirty}
-            />
+            <div className="flex h-40 shrink-0 border-t border-slate-200">
+              <ProblemsPanel
+                problems={session?.saved.problems ?? null}
+                stale={dirty}
+                onJumpToLine={(line) => void jumpToLine(line)}
+                onFixLayout={
+                  session && sectionsEditable ? () => void fixLayout() : null
+                }
+              />
+              <ReadingPanel
+                grade={session?.analysis.grade ?? null}
+                limit={settings?.gradeLimit ?? defaultGradeLimit}
+                onJumpToLine={(line) => void jumpToLine(line)}
+              />
+            </div>
           </main>
         </div>
       )}
@@ -752,6 +826,20 @@ export function App() {
       {toolDialog === 'newFile' && project && (
         <NewFileDialog
           onCreated={(created) => void handleFileCreated(created)}
+          onClose={() => {
+            setToolDialog(null);
+          }}
+        />
+      )}
+
+      {toolDialog === 'settings' && settings && (
+        <SettingsDialog
+          settings={settings}
+          onSaved={(saved) => {
+            setSettings(saved);
+            setToolDialog(null);
+            setNotice('Saved the settings.');
+          }}
           onClose={() => {
             setToolDialog(null);
           }}
