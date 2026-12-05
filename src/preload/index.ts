@@ -3,7 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import {
   ipcChannels,
   type EditorApi,
-  type AuthorDefaults,
+  type AppSettings,
   type ChangePreview,
   type ChangeReport,
   type CreatedFile,
@@ -64,7 +64,9 @@ const api: EditorApi = {
   createFile: (request) => invoke<CreatedFile>(ipcChannels.createFile, request),
   newProject: (request) =>
     invoke<CreatedFile | null>(ipcChannels.newProject, request),
-  authorDefaults: () => invoke<AuthorDefaults>(ipcChannels.authorDefaults),
+  getSettings: () => invoke<AppSettings>(ipcChannels.getSettings),
+  saveSettings: (settings) =>
+    invoke<AppSettings>(ipcChannels.saveSettings, settings),
 };
 
 contextBridge.exposeInMainWorld('mdsect', api);

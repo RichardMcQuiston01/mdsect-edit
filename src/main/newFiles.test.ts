@@ -11,10 +11,8 @@ import {
   createLinkedFile,
   createProjectReadme,
   linkTarget,
-  loadAuthorDefaults,
   parseNewProjectRequest,
   projectEol,
-  saveAuthorDefaults,
 } from './newFiles.ts';
 
 const author: NewProjectRequest = {
@@ -89,16 +87,6 @@ describe('new files', () => {
       createLinkedFile(root, { path: 'notes.txt', title: 'New' }).ok,
       false
     );
-  });
-
-  it('remembers author details, and gives blanks for a broken file', async () => {
-    const file = join(root, 'settings', 'settings.json');
-    const { authorName, authorEmail, website, license } = author;
-    const defaults = { authorName, authorEmail, website, license };
-    assert.ok(saveAuthorDefaults(file, defaults).ok);
-    assert.deepEqual(loadAuthorDefaults(file), defaults);
-    await writeFile(file, '{ not json');
-    assert.equal(loadAuthorDefaults(file).authorName, '');
   });
 });
 

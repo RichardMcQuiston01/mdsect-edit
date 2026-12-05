@@ -11,7 +11,6 @@ import {
 } from '@richardmcquiston01/mdsect';
 
 import type {
-  AuthorDefaults,
   IpcResult,
   NewFileRequest,
   NewProjectRequest,
@@ -182,54 +181,6 @@ export function createProjectReadme(
   });
   const written = writeText(join(folder, readmePath), renderDoc(doc));
   return written.ok ? { ok: true, value: readmePath } : written;
-}
-
-const emptyDefaults: AuthorDefaults = {
-  authorName: '',
-  authorEmail: '',
-  website: '',
-  license: '',
-};
-
-/** Reads the saved author details. Missing or broken settings give blanks. */
-export function loadAuthorDefaults(settingsFile: string): AuthorDefaults {
-  try {
-    const saved = JSON.parse(readFileSync(settingsFile, 'utf8')) as unknown;
-    if (typeof saved !== 'object' || saved === null) return emptyDefaults;
-    const author = (saved as Record<string, unknown>).author;
-    if (typeof author !== 'object' || author === null) return emptyDefaults;
-    const fields = author as Record<string, unknown>;
-    const text = (name: keyof AuthorDefaults) =>
-      typeof fields[name] === 'string' ? fields[name] : '';
-    return {
-      authorName: text('authorName'),
-      authorEmail: text('authorEmail'),
-      website: text('website'),
-      license: text('license'),
-    };
-  } catch {
-    return emptyDefaults;
-  }
-}
-
-/** Saves the author details for the next new project. */
-export function saveAuthorDefaults(
-  settingsFile: string,
-  author: AuthorDefaults
-): IpcResult<null> {
-  try {
-    mkdirSync(dirname(settingsFile), { recursive: true });
-  } catch (error) {
-    return {
-      ok: false,
-      error: `Could not save settings: ${errorText(error)}`,
-    };
-  }
-  const written = writeText(
-    settingsFile,
-    `${JSON.stringify({ author }, null, 2)}\n`
-  );
-  return written.ok ? { ok: true, value: null } : written;
 }
 
 /** Checks a link request and works out the target with mdsect's path math. */

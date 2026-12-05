@@ -17,13 +17,17 @@ import {
   createLinkedFile,
   createProjectReadme,
   linkTarget,
-  loadAuthorDefaults,
   parseNewFileRequest,
   parseNewProjectRequest,
-  saveAuthorDefaults,
 } from './newFiles.ts';
 import { listMarkdownFiles, resolveProjectFile } from './project.ts';
 import { parseRestyleRequest, planRestyle } from './restyle.ts';
+import {
+  loadSettings,
+  parseSettings,
+  saveAuthor,
+  saveSettings,
+} from './settings.ts';
 
 /** The folder the user opened. Only files inside it can be read. */
 let projectRoot: string | null = null;
@@ -97,7 +101,7 @@ async function newProject(
     if (!created.ok) return created;
     // The README is written, so a failed settings save is not worth an error.
     const { authorName, authorEmail, website, license } = parsed.value;
-    saveAuthorDefaults(settingsFile(), {
+    saveAuthor(settingsFile(), {
       authorName,
       authorEmail,
       website,
@@ -220,8 +224,13 @@ export function registerIpcHandlers(): void {
     newProject(event.sender, request)
   );
 
-  ipcMain.handle(ipcChannels.authorDefaults, () => ({
+  ipcMain.handle(ipcChannels.getSettings, () => ({
     ok: true,
-    value: loadAuthorDefaults(settingsFile()),
+    value: loadSettings(settingsFile()),
   }));
+
+  ipcMain.handle(ipcChannels.saveSettings, (_event, settings: unknown) => {
+    const parsed = parseSettings(settings);
+    return parsed.ok ? saveSettings(settingsFile(), parsed.value) : parsed;
+  });
 }

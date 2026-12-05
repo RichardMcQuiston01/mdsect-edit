@@ -33,12 +33,30 @@ export interface SectionText {
   body: string;
 }
 
+/** A long sentence, to shorten first. */
+export interface LongSentence {
+  words: number;
+  text: string;
+  /** 1-based line in the file, or null if it could not be found. */
+  line: number | null;
+}
+
+/** mdsect's Flesch-Kincaid grade of the prose in a text. */
+export interface ReadingGrade {
+  grade: number;
+  words: number;
+  sentences: number;
+  longest: LongSentence[];
+}
+
 /** What mdsect makes of a text, saved or not. */
 export interface TextAnalysis {
   /** Headings from mdsect, or an error when mdsect cannot parse the text. */
   outline: IpcResult<OutlineHeading[]>;
   /** The `##` sections. Empty when mdsect cannot parse the text. */
   sections: SectionText[];
+  /** Reading level. Works even when mdsect cannot parse the layout. */
+  grade: ReadingGrade;
 }
 
 /** Everything the UI shows for one file, as it is on disk. */
@@ -56,7 +74,9 @@ export type SectionEdit =
   | { kind: 'setBody'; heading: string; body: string }
   | { kind: 'add'; heading: string; body: string; after: string | null }
   | { kind: 'remove'; heading: string }
-  | { kind: 'move'; heading: string; direction: 'up' | 'down' };
+  | { kind: 'move'; heading: string; direction: 'up' | 'down' }
+  /** Re-render the whole file, which fixes its menu and links. */
+  | { kind: 'sync' };
 
 /** The text after an edit, with mdsect's view of it. */
 export interface EditedText {
@@ -171,8 +191,15 @@ export interface NewProjectRequest {
   license: string;
 }
 
-/** What the last new project used, to fill in the next one. */
+/** Author details that fill in a new project's README. */
 export type AuthorDefaults = Omit<NewProjectRequest, 'title'>;
+
+/** The app's settings, kept in the user's profile. */
+export interface AppSettings {
+  /** Files that read above this grade are flagged. */
+  gradeLimit: number;
+  author: AuthorDefaults;
+}
 
 /** A project and the file to open first. */
 export interface CreatedFile {
@@ -196,7 +223,8 @@ export const ipcChannels = {
   linkTarget: 'project:link-target',
   createFile: 'project:create-file',
   newProject: 'project:new',
-  authorDefaults: 'project:author-defaults',
+  getSettings: 'settings:get',
+  saveSettings: 'settings:save',
 } as const;
 
 /** The API the preload script exposes to the renderer as `window.mdsect`. */
@@ -246,6 +274,8 @@ export interface EditorApi {
   newProject(
     request: NewProjectRequest
   ): Promise<IpcResult<CreatedFile | null>>;
-  /** The author details the last new project used. */
-  authorDefaults(): Promise<IpcResult<AuthorDefaults>>;
+  /** The saved settings, or defaults. */
+  getSettings(): Promise<IpcResult<AppSettings>>;
+  /** Saves the settings and returns them as stored. */
+  saveSettings(settings: AppSettings): Promise<IpcResult<AppSettings>>;
 }
