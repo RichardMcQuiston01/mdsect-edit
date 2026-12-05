@@ -2,6 +2,14 @@ import { ipcMain, type BrowserWindow } from 'electron';
 
 import { ipcChannels } from '../shared/ipc.ts';
 
+/** Set when the app quits to install an update, after the user agreed. */
+let quitAllowed = false;
+
+/** Lets windows close even with unsaved changes. */
+export function allowQuit(): void {
+  quitAllowed = true;
+}
+
 /**
  * Stops the window from closing while the editor has unsaved changes. The
  * renderer asks the user, then calls `closeWindow` to close for real.
@@ -22,7 +30,7 @@ export function registerCloseGuard(window: BrowserWindow): void {
   ipcMain.on(ipcChannels.closeWindow, onCloseWindow);
 
   window.on('close', (event) => {
-    if (!dirty || closeConfirmed) return;
+    if (!dirty || closeConfirmed || quitAllowed) return;
     event.preventDefault();
     window.webContents.send(ipcChannels.closeRequested);
   });
