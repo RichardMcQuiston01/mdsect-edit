@@ -60,6 +60,10 @@ npm ci
 9. To move a section to another file, click its move button in the outline. Pick the file and where it goes, then click **Preview**. The preview shows each file that will change and the links that change.
 10. You can also drag a section from the outline onto a file in the **Files** list.
 11. Click **Undo move** to put every file back.
+12. Click **Insert link** to link to a file or a section. The link goes at the cursor, with the right relative path.
+13. Click **+ New file** to start a linked file. It has a title and a Back to README link.
+14. Click **Restyle** to bring an older file into the layout. Preview the change first. **Undo restyle** puts it back.
+15. Click **New Project** to start a project from the standard README.
 
 [Back to Top](#table-of-contents)
 

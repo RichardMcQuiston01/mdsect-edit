@@ -6,6 +6,11 @@
 
 ## Unreleased
 
+- M4 links and new files: **Insert link** picks a file and a section, then puts a correct relative link at the cursor (`relativeLink`).
+- **+ New file** makes a linked file with a title and a Back to README link. It uses the README's line ending and can go in a subfolder.
+- **Restyle** brings an older file into the layout (`restyle`). It shows a diff first, and **Undo restyle** puts it back.
+- **New Project** writes a README from mdsect's template into a folder you pick. It never overwrites a README. The author details are remembered for next time.
+- Moves and restyles share one preview, apply, and undo path.
 - M3 move between files: move or copy sections to another file with a Move dialog, or drag a section from the outline onto a file in the list.
 - Place a section at the end, before or after a section, or inside one. Choose to copy it or to leave a link behind.
 - The preview shows a diff for each file that will change, plus the links that change, before anything is written.
