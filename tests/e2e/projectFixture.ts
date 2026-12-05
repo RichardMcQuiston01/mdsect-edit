@@ -79,6 +79,26 @@ export async function createProjectFixture(): Promise<string> {
       '',
     ].join('\r\n')
   );
+  // An older doc for restyle: no top menu and old-style links.
+  await writeFile(
+    join(root, 'OLD.md'),
+    [
+      '# Old Notes',
+      '',
+      '[Return to README](./README.md)',
+      '',
+      '## First',
+      '',
+      'One.',
+      '',
+      '[Back to top](#old-notes)',
+      '',
+      '## Second',
+      '',
+      'Two.',
+      '',
+    ].join('\n')
+  );
   await mkdir(join(root, 'docs'));
   await writeFile(
     join(root, 'docs', 'NOTES.md'),

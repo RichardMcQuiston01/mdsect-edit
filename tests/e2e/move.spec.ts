@@ -45,7 +45,7 @@ test('previews a move, applies it, then undoes it', async () => {
   await dialog.getByLabel('To file').selectOption('TARGET.md');
   await dialog.getByRole('button', { name: 'Preview' }).click();
 
-  const changes = dialog.getByTestId('move-changes');
+  const changes = dialog.getByTestId('file-changes');
   await expect(changes.locator('summary')).toHaveCount(3);
   await expect(changes).toContainText('README.md');
   const readmeChange = changes.locator('details', {
@@ -112,7 +112,7 @@ test('asks to save before a move', async () => {
     .click();
 
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Moves work on saved files.');
+  await expect(dialog).toContainText('Moves and restyles work on saved files.');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   expect(await readProjectFile('GUIDE.md')).toBe(originals['GUIDE.md']);
