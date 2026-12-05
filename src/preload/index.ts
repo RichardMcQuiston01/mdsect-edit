@@ -3,11 +3,13 @@ import { contextBridge, ipcRenderer } from 'electron';
 import {
   ipcChannels,
   type EditorApi,
+  type AuthorDefaults,
+  type ChangePreview,
+  type ChangeReport,
+  type CreatedFile,
   type IpcResult,
   type EditedText,
   type MarkdownFile,
-  type MovePreview,
-  type MoveReport,
   type ProjectInfo,
   type TextAnalysis,
   type UndoReport,
@@ -51,10 +53,18 @@ const api: EditorApi = {
     ipcRenderer.send(ipcChannels.closeWindow);
   },
   previewMove: (request) =>
-    invoke<MovePreview>(ipcChannels.previewMove, request),
-  applyMove: (previewId) =>
-    invoke<MoveReport>(ipcChannels.applyMove, previewId),
-  undoMove: () => invoke<UndoReport>(ipcChannels.undoMove),
+    invoke<ChangePreview>(ipcChannels.previewMove, request),
+  previewRestyle: (request) =>
+    invoke<ChangePreview>(ipcChannels.previewRestyle, request),
+  applyChange: (previewId) =>
+    invoke<ChangeReport>(ipcChannels.applyChange, previewId),
+  undoChange: () => invoke<UndoReport>(ipcChannels.undoChange),
+  linkTarget: (from, to, slug) =>
+    invoke<string>(ipcChannels.linkTarget, from, to, slug),
+  createFile: (request) => invoke<CreatedFile>(ipcChannels.createFile, request),
+  newProject: (request) =>
+    invoke<CreatedFile | null>(ipcChannels.newProject, request),
+  authorDefaults: () => invoke<AuthorDefaults>(ipcChannels.authorDefaults),
 };
 
 contextBridge.exposeInMainWorld('mdsect', api);

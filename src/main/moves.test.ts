@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import type { MoveRequest } from '../shared/ipc.ts';
-import { MoveSession, parseMoveRequest } from './moves.ts';
+import type { ChangePreview, IpcResult, MoveRequest } from '../shared/ipc.ts';
+import { ChangeSession } from './changes.ts';
+import { parseMoveRequest, planMove } from './moves.ts';
 
 function standardDoc(title: string, sections: string[][], eol = '\n'): string {
   const slug = title.toLowerCase();
@@ -53,10 +54,16 @@ const moveUsage: MoveRequest = {
   copy: false,
 };
 
-describe('MoveSession', () => {
+describe('moves in a ChangeSession', () => {
   let root = '';
-  let session: MoveSession;
+  let session: ChangeSession;
   const read = (name: string) => readFile(join(root, name), 'utf8');
+  const previewMove = (request: MoveRequest): IpcResult<ChangePreview> => {
+    const planned = planMove(root, request);
+    return planned.ok
+      ? { ok: true, value: session.stage(planned.value) }
+      : planned;
+  };
 
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), 'mdsect-moves-'));
@@ -69,7 +76,7 @@ describe('MoveSession', () => {
     await writeFile(join(root, 'WINDOWS.md'), windows);
     await writeFile(join(root, 'LINKS.md'), links);
     await mkdir(join(root, 'docs'));
-    session = new MoveSession(root);
+    session = new ChangeSession(root);
   });
 
   afterEach(async () => {
@@ -77,9 +84,9 @@ describe('MoveSession', () => {
   });
 
   it('previews every changed file without writing any', async () => {
-    const preview = session.preview(moveUsage);
+    const preview = previewMove(moveUsage);
     assert.ok(preview.ok, preview.ok ? '' : preview.error);
-    assert.deepEqual(preview.value.moved, ['Usage']);
+    assert.equal(preview.value.summary, 'Moved Usage to NOTES.md');
     assert.deepEqual(
       preview.value.changes.map((change) => change.path).sort(),
       ['GUIDE.md', 'LINKS.md', 'NOTES.md']
@@ -96,7 +103,7 @@ describe('MoveSession', () => {
   });
 
   it('applies exactly the previewed change, then undoes it', async () => {
-    const preview = session.preview(moveUsage);
+    const preview = previewMove(moveUsage);
     assert.ok(preview.ok);
     const report = session.apply(preview.value.previewId);
     assert.ok(report.ok, report.ok ? '' : report.error);
@@ -114,7 +121,7 @@ describe('MoveSession', () => {
   });
 
   it('keeps CRLF in a CRLF destination', async () => {
-    const preview = session.preview({
+    const preview = previewMove({
       ...moveUsage,
       destination: 'WINDOWS.md',
     });
@@ -126,7 +133,7 @@ describe('MoveSession', () => {
   });
 
   it('leaves a stub, or copies, when asked', async () => {
-    const stub = session.preview({ ...moveUsage, stub: true });
+    const stub = previewMove({ ...moveUsage, stub: true });
     assert.ok(stub.ok);
     assert.ok(session.apply(stub.value.previewId).ok);
     assert.match(
@@ -134,7 +141,7 @@ describe('MoveSession', () => {
       /## Usage\n\nSee \[Usage\]\(\.\/NOTES\.md#usage\)/
     );
 
-    const copy = session.preview({
+    const copy = previewMove({
       ...moveUsage,
       selectors: ['Setup'],
       copy: true,
@@ -146,7 +153,7 @@ describe('MoveSession', () => {
   });
 
   it('puts moved text into a section of the destination', async () => {
-    const preview = session.preview({
+    const preview = previewMove({
       ...moveUsage,
       placement: { kind: 'into', heading: 'Ideas' },
     });
@@ -159,9 +166,9 @@ describe('MoveSession', () => {
   });
 
   it('refuses a stale preview and a file changed since the preview', async () => {
-    const first = session.preview(moveUsage);
+    const first = previewMove(moveUsage);
     assert.ok(first.ok);
-    const second = session.preview(moveUsage);
+    const second = previewMove(moveUsage);
     assert.ok(second.ok);
     assert.equal(session.apply(first.value.previewId).ok, false);
 
@@ -173,7 +180,7 @@ describe('MoveSession', () => {
   });
 
   it('will not undo over changes made after the move', async () => {
-    const preview = session.preview(moveUsage);
+    const preview = previewMove(moveUsage);
     assert.ok(preview.ok);
     assert.ok(session.apply(preview.value.previewId).ok);
     await writeFile(join(root, 'NOTES.md'), 'Rewritten.\n');
@@ -191,7 +198,7 @@ describe('MoveSession', () => {
         'Install it.\n\n### Windows\n\nRun the installer.'
       )
     );
-    const preview = session.preview({
+    const preview = previewMove({
       ...moveUsage,
       selectors: ['Setup > Windows'],
     });
@@ -202,13 +209,13 @@ describe('MoveSession', () => {
   });
 
   it('passes on mdsect errors, such as a missing section', () => {
-    const preview = session.preview({ ...moveUsage, selectors: ['Nope'] });
+    const preview = previewMove({ ...moveUsage, selectors: ['Nope'] });
     assert.ok(!preview.ok);
     assert.match(preview.error, /No section matches "Nope"/);
   });
 
   it('refuses paths outside the project', () => {
-    const preview = session.preview({ ...moveUsage, destination: '../x.md' });
+    const preview = previewMove({ ...moveUsage, destination: '../x.md' });
     assert.ok(!preview.ok);
   });
 });
