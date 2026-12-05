@@ -15,8 +15,9 @@ import type {
   SectionEdit,
   TextAnalysis,
 } from '../shared/ipc.ts';
+import { readingGrade } from './reading.ts';
 
-function analyzeDoc(doc: Doc): TextAnalysis {
+function analyzeDoc(doc: Doc, text: string): TextAnalysis {
   return {
     outline: {
       ok: true,
@@ -28,6 +29,7 @@ function analyzeDoc(doc: Doc): TextAnalysis {
       })),
     },
     sections: doc.sections.map(({ heading, body }) => ({ heading, body })),
+    grade: readingGrade(text),
   };
 }
 
@@ -35,7 +37,9 @@ function analyzeDoc(doc: Doc): TextAnalysis {
 export function analyzeText(text: string): TextAnalysis {
   try {
     const doc = parseDoc(text);
-    return doc.ok ? analyzeDoc(doc.value) : { outline: doc, sections: [] };
+    return doc.ok
+      ? analyzeDoc(doc.value, text)
+      : { outline: doc, sections: [], grade: readingGrade(text) };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return {
@@ -44,6 +48,7 @@ export function analyzeText(text: string): TextAnalysis {
         error: `mdsect could not read the text: ${reason}`,
       },
       sections: [],
+      grade: { grade: 0, words: 0, sentences: 0, longest: [] },
     };
   }
 }
@@ -61,6 +66,7 @@ export function parseSectionEdit(value: unknown): IpcResult<SectionEdit> {
   if (typeof value !== 'object' || value === null) return invalid;
   const edit = value as Record<string, unknown>;
   const { kind, heading, body, after, direction } = edit;
+  if (kind === 'sync') return { ok: true, value: { kind } };
   if (!isString(heading) || heading.trim() === '') return invalid;
   switch (kind) {
     case 'setBody':
@@ -146,11 +152,16 @@ export function applySectionEdit(
       case 'move':
         applied = moveSection(doc, edit.heading, edit.direction);
         break;
+      case 'sync':
+        // parseDoc then renderDoc is mdsect's sync: menus and links rebuilt.
+        applied = { ok: true, value: null };
+        break;
     }
     if (!applied.ok) return applied;
+    const rendered = renderDoc(doc);
     return {
       ok: true,
-      value: { text: renderDoc(doc), analysis: analyzeDoc(doc) },
+      value: { text: rendered, analysis: analyzeDoc(doc, rendered) },
     };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

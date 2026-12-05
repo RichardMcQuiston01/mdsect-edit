@@ -19,7 +19,7 @@ The app should let a user:
 - Insert a link to another file or section from a picker.
 - See link and layout problems, and reading-level scores, as they work.
 
-**Status:** M0 to M3 are done. M4 (links and new files) is in progress on `feature/m4-links`.
+**Status:** M0 to M4 are done. M5 (quality) is in progress on `feature/m5-quality`.
 
 [Back to Top](#roadmap)
 
@@ -58,6 +58,8 @@ Tauri was considered. It makes a smaller app, but it needs Rust and a Node sidec
 - **The editor keeps line endings.** CodeMirror's line separator is set to the file's own ending, and the text is read back with `sliceDoc`, never `doc.toString()`, which always uses LF.
 - **Dry run first.** Moves and restyles show the planned change before they write. Restyle renders the changed doc in memory. Moves run the real `moveSections` on a temp copy of the folders it reads, then show the diff. Nothing in the project is written until the user clicks Move.
 - **Moves are checked and undoable.** Apply first checks that no file changed since the preview. After the move, each file must match the preview, or the app puts every file back. Undo restores the old text only if the files still match the move, so it never loses later changes. Restyles work the same way. `ChangeSession` in `src/main/changes.ts` holds this logic for both.
+- **Fix layout edits text, not the file.** The Problems panel's fix runs `parseDoc` then `renderDoc` on the editor text, like a section edit. You see the change in the editor, Save writes it, and Ctrl+Z undoes it. This is safer than writing the file at once with `readDoc`, `renderDoc`, and `writeText`.
+- **Settings live in the user's profile** as `settings.json`: the grade limit (8 by default) and the author details for new projects.
 - **mdsect is ESM only.** It runs in the main process, which is built as ESM. The renderer never imports it, not even its types.
 
 Check the exact function names and signatures in mdsect's `dist/index.d.ts` before wiring each one. Do not guess. The milestones below name the library calls from mdsect 0.1.0. CLI-only commands such as `list` and `sync` map to library calls.
@@ -137,6 +139,8 @@ Check the exact function names and signatures in mdsect's `dist/index.d.ts` befo
   - `checkFile` only reads a saved file. The Problems panel shows results as of the last save until a text-based check exists.
   - There is no op to rename a section. Rename it by editing the whole file for now.
   - There is no library call for a new linked file. The app fills in a `Doc` the way `mdsect new` does, and `renderDoc` lays it out. The title default from the file name (`titleFromFile`) is also CLI-only.
+  - `checkFile` returns problems as text. The app reads the `Line N:` prefix to jump, and matches the layout message to offer Fix layout. Problems with a code and a line would be sturdier.
+  - `gradeMarkdown` lists the longest sentences without their lines. The app finds each one by running `proseLines` on one line at a time.
 - **Images in the preview.** Relative images do not show yet. The window's security policy blocks local files. Decide how to serve them, for example a custom protocol limited to the project folder.
 - **Reload.** M1 reads a file each time it is opened. There is no folder watch or refresh button yet. This ties into the file watching question above.
 

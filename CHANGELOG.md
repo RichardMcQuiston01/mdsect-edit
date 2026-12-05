@@ -6,6 +6,9 @@
 
 ## Unreleased
 
+- M5 quality: a **Reading level** panel grades the text as you type (`gradeMarkdown`). It lists the longest sentences, and a click jumps to one.
+- Problems that name a line jump to it. The layout problem has a **Fix layout** button that rebuilds the menu and links in the editor. Save to keep it, or press Ctrl+Z.
+- **Settings** for the grade limit and the author details used by New Project.
 - M4 links and new files: **Insert link** picks a file and a section, then puts a correct relative link at the cursor (`relativeLink`).
 - **+ New file** makes a linked file with a title and a Back to README link. It uses the README's line ending and can go in a subfolder.
 - **Restyle** brings an older file into the layout (`restyle`). It shows a diff first, and **Undo restyle** puts it back.

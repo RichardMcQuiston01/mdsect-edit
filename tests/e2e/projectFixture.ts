@@ -79,7 +79,8 @@ export async function createProjectFixture(): Promise<string> {
       '',
     ].join('\r\n')
   );
-  // An older doc for restyle: no top menu and old-style links.
+  // An older doc for restyle and the quality panels: no top menu, old-style
+  // links, one long sentence, and a broken link.
   await writeFile(
     join(root, 'OLD.md'),
     [
@@ -96,6 +97,10 @@ export async function createProjectFixture(): Promise<string> {
       '## Second',
       '',
       'Two.',
+      '',
+      'This sentence is much longer than any other sentence here, so the reading panel lists it first.',
+      '',
+      'See [the missing page](./MISSING.md#gone).',
       '',
     ].join('\n')
   );

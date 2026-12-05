@@ -16,11 +16,19 @@ interface EditorProps {
   label: string;
   /** Text to put at the cursor. Each new `id` inserts once. */
   insertRequest: InsertRequest | null;
+  /** A line to show and put the cursor on. Each new `id` moves once. */
+  revealRequest: RevealRequest | null;
   onChange: (value: string) => void;
 }
 
 export interface InsertRequest {
   text: string;
+  id: number;
+}
+
+export interface RevealRequest {
+  /** 1-based line. Lines past the end go to the last line. */
+  line: number;
   id: number;
 }
 
@@ -30,9 +38,11 @@ export function Editor({
   lineSeparator,
   label,
   insertRequest,
+  revealRequest,
   onChange,
 }: EditorProps) {
   const insertedIdRef = useRef(insertRequest?.id ?? 0);
+  const revealedIdRef = useRef(revealRequest?.id ?? 0);
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const callbacksRef = useRef({ onChange });
@@ -94,6 +104,21 @@ export function Editor({
     view.dispatch(view.state.replaceSelection(insertRequest.text));
     view.focus();
   }, [insertRequest]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !revealRequest || revealRequest.id === revealedIdRef.current) {
+      return;
+    }
+    revealedIdRef.current = revealRequest.id;
+    const { doc } = view.state;
+    const line = doc.line(Math.min(Math.max(revealRequest.line, 1), doc.lines));
+    view.dispatch({
+      selection: { anchor: line.from },
+      effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
+    });
+    view.focus();
+  }, [revealRequest]);
 
   return (
     <div

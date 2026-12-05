@@ -201,3 +201,17 @@ describe('parseSectionEdit', () => {
     assert.equal(parseSectionEdit({ kind: 'setBody', heading: 'x' }).ok, false);
   });
 });
+
+describe('sync edit', () => {
+  it('rebuilds a stale menu and keeps CRLF', () => {
+    const stale = crlfText.replace(
+      '| [Setup](#setup) | [Usage](#usage) |',
+      '| [Setup](#setup) |'
+    );
+    assert.ok(parseSectionEdit({ kind: 'sync' }).ok);
+    const result = applySectionEdit(stale, { kind: 'sync' });
+    assert.ok(result.ok, result.ok ? '' : result.error);
+    assert.equal(result.value.text, crlfText);
+    assert.ok(result.value.analysis.grade.words > 0);
+  });
+});
