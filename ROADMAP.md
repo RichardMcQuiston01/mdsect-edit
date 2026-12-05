@@ -19,7 +19,7 @@ The app should let a user:
 - Insert a link to another file or section from a picker.
 - See link and layout problems, and reading-level scores, as they work.
 
-**Status:** M0 (scaffold), M1 (open and browse), and M2 (edit) are done. M3 (move between files) is in progress on `feature/m3-move`.
+**Status:** M0 to M3 are done. M4 (links and new files) is in progress on `feature/m4-links`.
 
 [Back to Top](#roadmap)
 
@@ -57,7 +57,7 @@ Tauri was considered. It makes a smaller app, but it needs Rust and a Node sidec
 - **Edits are text in, text out.** The renderer sends its unsaved text and a section edit. Main runs `parseDoc`, the mdsect op, then `renderDoc`, and sends the new text back. Only Save writes to disk.
 - **The editor keeps line endings.** CodeMirror's line separator is set to the file's own ending, and the text is read back with `sliceDoc`, never `doc.toString()`, which always uses LF.
 - **Dry run first.** Moves and restyles show the planned change before they write. Restyle renders the changed doc in memory. Moves run the real `moveSections` on a temp copy of the folders it reads, then show the diff. Nothing in the project is written until the user clicks Move.
-- **Moves are checked and undoable.** Apply first checks that no file changed since the preview. After the move, each file must match the preview, or the app puts every file back. Undo restores the old text only if the files still match the move, so it never loses later changes. `src/main/moves.ts` holds this logic.
+- **Moves are checked and undoable.** Apply first checks that no file changed since the preview. After the move, each file must match the preview, or the app puts every file back. Undo restores the old text only if the files still match the move, so it never loses later changes. Restyles work the same way. `ChangeSession` in `src/main/changes.ts` holds this logic for both.
 - **mdsect is ESM only.** It runs in the main process, which is built as ESM. The renderer never imports it, not even its types.
 
 Check the exact function names and signatures in mdsect's `dist/index.d.ts` before wiring each one. Do not guess. The milestones below name the library calls from mdsect 0.1.0. CLI-only commands such as `list` and `sync` map to library calls.
@@ -136,6 +136,7 @@ Check the exact function names and signatures in mdsect's `dist/index.d.ts` befo
   - A `moveSections` dry run lists the files it would write, but not their new text. M3 works around this by running the move on a temp copy. A dry run that returns the new text would remove the copy.
   - `checkFile` only reads a saved file. The Problems panel shows results as of the last save until a text-based check exists.
   - There is no op to rename a section. Rename it by editing the whole file for now.
+  - There is no library call for a new linked file. The app fills in a `Doc` the way `mdsect new` does, and `renderDoc` lays it out. The title default from the file name (`titleFromFile`) is also CLI-only.
 - **Images in the preview.** Relative images do not show yet. The window's security policy blocks local files. Decide how to serve them, for example a custom protocol limited to the project folder.
 - **Reload.** M1 reads a file each time it is opened. There is no folder watch or refresh button yet. This ties into the file watching question above.
 

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
 import type {
+  ChangePreview,
+  ChangeReport,
   MovePlacement,
-  MovePreview,
-  MoveReport,
 } from '../../../shared/ipc.ts';
 import { FileChanges } from './FileChanges.tsx';
 
@@ -15,7 +15,7 @@ interface MoveDialogProps {
   selector: string;
   files: readonly string[];
   initialDestination: string | null;
-  onApplied: (report: MoveReport) => void;
+  onApplied: (report: ChangeReport) => void;
   onUndo: () => Promise<boolean>;
   onClose: () => void;
 }
@@ -46,8 +46,8 @@ export function MoveDialog({
   const [placementHeading, setPlacementHeading] = useState('');
   const [stub, setStub] = useState(false);
   const [copy, setCopy] = useState(false);
-  const [preview, setPreview] = useState<MovePreview | null>(null);
-  const [report, setReport] = useState<MoveReport | null>(null);
+  const [preview, setPreview] = useState<ChangePreview | null>(null);
+  const [report, setReport] = useState<ChangeReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -95,7 +95,7 @@ export function MoveDialog({
   async function apply(): Promise<void> {
     if (!preview) return;
     setBusy(true);
-    const result = await window.mdsect.applyMove(preview.previewId);
+    const result = await window.mdsect.applyChange(preview.previewId);
     setBusy(false);
     if (!result.ok) {
       setError(result.error);

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type {
+  ChangeKind,
+  ChangeReport,
+  CreatedFile,
   MarkdownFile,
-  MoveReport,
   ProjectInfo,
   SectionEdit,
   TextAnalysis,
@@ -12,12 +14,16 @@ import {
   ChoiceDialog,
   type DialogRequest,
 } from './components/ChoiceDialog.tsx';
-import { Editor } from './components/Editor.tsx';
+import { Editor, type InsertRequest } from './components/Editor.tsx';
 import { FileList } from './components/FileList.tsx';
+import { LinkDialog } from './components/LinkDialog.tsx';
 import { MoveDialog } from './components/MoveDialog.tsx';
+import { NewFileDialog } from './components/NewFileDialog.tsx';
+import { NewProjectDialog } from './components/NewProjectDialog.tsx';
 import { OutlineTree } from './components/OutlineTree.tsx';
 import { Preview, type ScrollRequest } from './components/Preview.tsx';
 import { ProblemsPanel } from './components/ProblemsPanel.tsx';
+import { RestyleDialog } from './components/RestyleDialog.tsx';
 
 /** A section open in the editor on its own. */
 interface SectionDraft {
@@ -50,6 +56,9 @@ interface MoveTarget {
   destination: string | null;
 }
 
+/** Dialogs that open from a toolbar button. */
+type ToolDialog = 'link' | 'newFile' | 'newProject' | 'restyle';
+
 /** Wait after typing before mdsect re-reads the outline. */
 const analyzeDelayMs = 250;
 
@@ -68,6 +77,11 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null);
   const [undoDepth, setUndoDepth] = useState(0);
+  const [undoKind, setUndoKind] = useState<ChangeKind | null>(null);
+  const [toolDialog, setToolDialog] = useState<ToolDialog | null>(null);
+  const [insertRequest, setInsertRequest] = useState<InsertRequest | null>(
+    null
+  );
   const [scrollRequest, setScrollRequest] = useState<ScrollRequest | null>(
     null
   );
@@ -187,13 +201,16 @@ export function App() {
     return save();
   }, [ask, save]);
 
-  /** Moves work on saved files. Asks to save first. True means go ahead. */
+  /**
+   * Moves and restyles work on saved files. Asks to save first. True means
+   * go ahead.
+   */
   const ensureSaved = useCallback(async (): Promise<boolean> => {
     const current = sessionRef.current;
     if (!isDirty(current)) return true;
     const choice = await ask<SaveFirstChoice>({
       title: 'Save first',
-      message: `Moves work on saved files. Save your changes to ${current?.saved.path ?? 'this file'} first?`,
+      message: `Moves and restyles work on saved files. Save your changes to ${current?.saved.path ?? 'this file'} first?`,
       choices: [
         { value: 'save', label: 'Save', primary: true },
         { value: 'cancel', label: 'Cancel' },
@@ -248,13 +265,51 @@ export function App() {
       return;
     }
     if (result.value === null) return;
+    await showProject(result.value, result.value.files[0] ?? null);
+  }
+
+  /** Shows a newly opened project, and opens one of its files. */
+  async function showProject(
+    next: ProjectInfo,
+    firstFile: string | null
+  ): Promise<void> {
     setError(null);
     setNotice(null);
     setUndoDepth(0);
-    setProject(result.value);
+    setUndoKind(null);
+    setProject(next);
     setSession(null);
-    const firstFile = result.value.files[0];
-    if (firstFile !== undefined) await loadFile(firstFile);
+    if (firstFile !== null) await loadFile(firstFile);
+  }
+
+  /** Opens a tool dialog that leaves the open file, after asking to save. */
+  async function openLeavingDialog(kind: ToolDialog): Promise<void> {
+    if (await resolveUnsaved()) setToolDialog(kind);
+  }
+
+  async function handleProjectCreated(created: CreatedFile): Promise<void> {
+    setToolDialog(null);
+    await showProject(created.project, created.path);
+    setNotice(`Made a new project in ${created.project.root}.`);
+  }
+
+  async function handleFileCreated(created: CreatedFile): Promise<void> {
+    setToolDialog(null);
+    setProject(created.project);
+    await loadFile(created.path);
+    setNotice(`Made ${created.path}.`);
+  }
+
+  async function openRestyleDialog(): Promise<void> {
+    if (await ensureSaved()) setToolDialog('restyle');
+  }
+
+  function insertLink(markdown: string): void {
+    setToolDialog(null);
+    setInsertRequest((previous) => ({
+      text: markdown,
+      id: (previous?.id ?? 0) + 1,
+    }));
   }
 
   /** Opens one section in the editor, or the whole file for null. */
@@ -322,24 +377,29 @@ export function App() {
     if (path !== undefined) await loadFile(path);
   }
 
-  function handleMoveApplied(report: MoveReport): void {
+  function handleChangeApplied(report: ChangeReport): void {
     setUndoDepth(report.undoDepth);
+    setUndoKind(report.undoKind);
+    const count = report.changes.length;
     setNotice(
-      `Moved ${report.moved.join(', ')}. ${String(report.changes.length)} files changed.`
+      `${report.summary}. ${String(count)} file${count === 1 ? '' : 's'} changed.`
     );
     void reloadOpenFile();
   }
 
-  async function undoMove(): Promise<boolean> {
+  async function undoChange(): Promise<boolean> {
     if (!(await ensureSaved())) return false;
-    const result = await window.mdsect.undoMove();
+    const result = await window.mdsect.undoChange();
     if (!result.ok) {
       setError(result.error);
       return false;
     }
     setError(null);
     setUndoDepth(result.value.undoDepth);
-    setNotice(`Undid the move. Put back ${result.value.restored.join(', ')}.`);
+    setUndoKind(result.value.undoKind);
+    setNotice(
+      `Undid the ${result.value.kind}. Put back ${result.value.restored.join(', ')}.`
+    );
     await reloadOpenFile();
     return true;
   }
@@ -416,6 +476,13 @@ export function App() {
         >
           Open Folder
         </button>
+        <button
+          type="button"
+          onClick={() => void openLeavingDialog('newProject')}
+          className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100"
+        >
+          New Project
+        </button>
         {project && (
           <span className="truncate text-sm" title={project.root}>
             <span className="font-semibold" data-testid="project-name">
@@ -432,13 +499,13 @@ export function App() {
           </span>
         )}
         <span className="flex-1" />
-        {undoDepth > 0 && (
+        {undoDepth > 0 && undoKind !== null && (
           <button
             type="button"
-            onClick={() => void undoMove()}
+            onClick={() => void undoChange()}
             className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100"
           >
-            Undo move
+            Undo {undoKind}
           </button>
         )}
       </header>
@@ -478,9 +545,18 @@ export function App() {
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-72 shrink-0 flex-col border-r border-slate-200">
             <section className="flex min-h-0 flex-1 flex-col">
-              <h2 className="px-3 py-1 text-xs font-semibold tracking-wide text-slate-600 uppercase">
-                Files
-              </h2>
+              <div className="flex items-center px-3 py-1">
+                <h2 className="flex-1 text-xs font-semibold tracking-wide text-slate-600 uppercase">
+                  Files
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => void openLeavingDialog('newFile')}
+                  className="rounded px-1.5 text-sm text-slate-700 hover:bg-slate-100"
+                >
+                  + New file
+                </button>
+              </div>
               <div className="flex-1 overflow-auto">
                 <FileList
                   files={project.files}
@@ -563,6 +639,22 @@ export function App() {
                         Apply section
                       </button>
                     )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolDialog('link');
+                    }}
+                    className="rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-100"
+                  >
+                    Insert link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void openRestyleDialog()}
+                    className="rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-100"
+                  >
+                    Restyle
+                  </button>
                   <span className="flex-1" />
                   {dirty && (
                     <span className="text-amber-700" data-testid="dirty">
@@ -589,6 +681,7 @@ export function App() {
                           ? `Section ${activeSection}`
                           : `File ${session.saved.path}`
                       }
+                      insertRequest={insertRequest}
                       onChange={handleEditorChange}
                     />
                   </div>
@@ -623,10 +716,53 @@ export function App() {
           selector={moveTarget.selector}
           files={project.files}
           initialDestination={moveTarget.destination}
-          onApplied={handleMoveApplied}
-          onUndo={undoMove}
+          onApplied={handleChangeApplied}
+          onUndo={undoChange}
           onClose={() => {
             setMoveTarget(null);
+          }}
+        />
+      )}
+
+      {toolDialog === 'link' && project && session && (
+        <LinkDialog
+          source={session.saved.path}
+          sourceHeadings={
+            session.analysis.outline.ok ? session.analysis.outline.value : []
+          }
+          files={project.files}
+          onInsert={insertLink}
+          onClose={() => {
+            setToolDialog(null);
+          }}
+        />
+      )}
+
+      {toolDialog === 'restyle' && session && (
+        <RestyleDialog
+          path={session.saved.path}
+          onApplied={handleChangeApplied}
+          onUndo={undoChange}
+          onClose={() => {
+            setToolDialog(null);
+          }}
+        />
+      )}
+
+      {toolDialog === 'newFile' && project && (
+        <NewFileDialog
+          onCreated={(created) => void handleFileCreated(created)}
+          onClose={() => {
+            setToolDialog(null);
+          }}
+        />
+      )}
+
+      {toolDialog === 'newProject' && (
+        <NewProjectDialog
+          onCreated={(created) => void handleProjectCreated(created)}
+          onClose={() => {
+            setToolDialog(null);
           }}
         />
       )}

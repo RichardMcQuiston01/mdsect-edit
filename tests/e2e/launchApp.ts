@@ -1,4 +1,6 @@
-import { rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import {
   _electron as electron,
@@ -16,6 +18,8 @@ export interface LaunchedApp {
   app: ElectronApplication;
   page: Page;
   projectRoot: string;
+  /** Where the app keeps its settings in this run. */
+  userData: string;
   close: () => Promise<void>;
 }
 
@@ -28,10 +32,12 @@ export async function launchWithProject(): Promise<LaunchedApp> {
     args: [...(asRoot ? ['--no-sandbox'] : []), '.'],
   });
   // Answer the folder dialog with the fixture, since tests cannot click it.
-  await app.evaluate(({ dialog }, root) => {
-    dialog.showOpenDialog = () =>
-      Promise.resolve({ canceled: false, filePaths: [root] });
-  }, projectRoot);
+  await answerFolderDialog(app, projectRoot);
+  // Keep settings out of the real profile.
+  const userData = await mkdtemp(join(tmpdir(), 'mdsect-user-data-'));
+  await app.evaluate(({ app: electronApp }, folder) => {
+    electronApp.setPath('userData', folder);
+  }, userData);
   const page = await app.firstWindow();
   await page.getByRole('button', { name: 'Open Folder' }).click();
   await page.getByTestId('file-list').waitFor();
@@ -39,9 +45,22 @@ export async function launchWithProject(): Promise<LaunchedApp> {
     app,
     page,
     projectRoot,
+    userData,
     close: async () => {
       if (app.windows().length > 0) await app.close();
       await rm(projectRoot, { recursive: true, force: true });
+      await rm(userData, { recursive: true, force: true });
     },
   };
+}
+
+/** Makes the next folder dialogs pick `folder`. */
+export async function answerFolderDialog(
+  app: ElectronApplication,
+  folder: string
+): Promise<void> {
+  await app.evaluate(({ dialog }, root) => {
+    dialog.showOpenDialog = () =>
+      Promise.resolve({ canceled: false, filePaths: [root] });
+  }, folder);
 }

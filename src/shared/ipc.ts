@@ -113,27 +113,71 @@ export interface FileChange {
   links: LinkChange[];
 }
 
-/** What a move will do, from running mdsect on a copy of the files. */
-export interface MovePreview {
-  /** Pass to `applyMove` to make exactly this change. */
+/** The kinds of change that can be previewed and undone. */
+export type ChangeKind = 'move' | 'restyle';
+
+/** What a change will do. Nothing is written until it is applied. */
+export interface ChangePreview {
+  /** Pass to `applyChange` to make exactly this change. */
   previewId: number;
-  moved: string[];
+  /** Such as `Moved Setup to NOTES.md`. */
+  summary: string;
   changes: FileChange[];
   warnings: string[];
 }
 
-/** What a move did. */
-export interface MoveReport {
-  moved: string[];
+/** What an applied change did. */
+export interface ChangeReport {
+  summary: string;
   changes: FileChange[];
   warnings: string[];
-  /** How many moves can be undone. */
+  /** How many changes can be undone. */
   undoDepth: number;
+  /** The kind of change the next undo takes back. */
+  undoKind: ChangeKind | null;
 }
 
 export interface UndoReport {
+  /** The kind of change that was undone. */
+  kind: ChangeKind;
   restored: string[];
   undoDepth: number;
+  undoKind: ChangeKind | null;
+}
+
+/** Brings an older file into the standard layout with mdsect's `restyle`. */
+export interface RestyleRequest {
+  path: string;
+  /** Add a Back to README link with this label, or keep the file's own. */
+  backLabel: string | null;
+  /** Put the top menu in a `## Table of Contents` section. */
+  toc: boolean;
+}
+
+/** A new linked file in the open project. */
+export interface NewFileRequest {
+  /** Relative path ending in `.md`. Folders are created as needed. */
+  path: string;
+  title: string;
+}
+
+/** The author details for a new project's README. */
+export interface NewProjectRequest {
+  /** README title. Empty means the folder name. */
+  title: string;
+  authorName: string;
+  authorEmail: string;
+  website: string;
+  license: string;
+}
+
+/** What the last new project used, to fill in the next one. */
+export type AuthorDefaults = Omit<NewProjectRequest, 'title'>;
+
+/** A project and the file to open first. */
+export interface CreatedFile {
+  project: ProjectInfo;
+  path: string;
 }
 
 export const ipcChannels = {
@@ -145,9 +189,14 @@ export const ipcChannels = {
   setDirty: 'editor:set-dirty',
   closeRequested: 'app:close-requested',
   closeWindow: 'app:close-window',
-  previewMove: 'move:preview',
-  applyMove: 'move:apply',
-  undoMove: 'move:undo',
+  previewMove: 'change:preview-move',
+  previewRestyle: 'change:preview-restyle',
+  applyChange: 'change:apply',
+  undoChange: 'change:undo',
+  linkTarget: 'project:link-target',
+  createFile: 'project:create-file',
+  newProject: 'project:new',
+  authorDefaults: 'project:author-defaults',
 } as const;
 
 /** The API the preload script exposes to the renderer as `window.mdsect`. */
@@ -172,9 +221,31 @@ export interface EditorApi {
   /** Closes the window without asking again. */
   closeWindow(): void;
   /** Shows what a move will change. Writes nothing in the project. */
-  previewMove(request: MoveRequest): Promise<IpcResult<MovePreview>>;
-  /** Makes the previewed move, after snapshotting the files it changes. */
-  applyMove(previewId: number): Promise<IpcResult<MoveReport>>;
-  /** Puts back the files of the last move. */
-  undoMove(): Promise<IpcResult<UndoReport>>;
+  previewMove(request: MoveRequest): Promise<IpcResult<ChangePreview>>;
+  /** Shows what a restyle will change. Writes nothing in the project. */
+  previewRestyle(request: RestyleRequest): Promise<IpcResult<ChangePreview>>;
+  /** Makes the previewed change, after checking the files did not change. */
+  applyChange(previewId: number): Promise<IpcResult<ChangeReport>>;
+  /** Puts back the files of the last change. */
+  undoChange(): Promise<IpcResult<UndoReport>>;
+  /**
+   * The link target from one project file to another, such as
+   * `./docs/NOTES.md#ideas`, or `#ideas` within one file. Slug may be empty.
+   */
+  linkTarget(
+    from: string,
+    to: string,
+    slug: string
+  ): Promise<IpcResult<string>>;
+  /** Creates a linked file with a Back to README link. */
+  createFile(request: NewFileRequest): Promise<IpcResult<CreatedFile>>;
+  /**
+   * Asks for a folder and writes a README from mdsect's template there.
+   * Resolves to `null` if the user cancels.
+   */
+  newProject(
+    request: NewProjectRequest
+  ): Promise<IpcResult<CreatedFile | null>>;
+  /** The author details the last new project used. */
+  authorDefaults(): Promise<IpcResult<AuthorDefaults>>;
 }

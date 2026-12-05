@@ -9,7 +9,7 @@ const lineClass = {
 /** The per-file diff and link changes of a move. */
 export function FileChanges({ changes }: { changes: readonly FileChange[] }) {
   return (
-    <div className="space-y-2" data-testid="move-changes">
+    <div className="space-y-2" data-testid="file-changes">
       {changes.map((change) => {
         const added = change.hunks.flatMap((hunk) =>
           hunk.lines.filter((line) => line.kind === '+')

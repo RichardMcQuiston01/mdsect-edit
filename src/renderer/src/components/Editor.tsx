@@ -14,7 +14,14 @@ interface EditorProps {
    */
   lineSeparator: '\n' | '\r\n';
   label: string;
+  /** Text to put at the cursor. Each new `id` inserts once. */
+  insertRequest: InsertRequest | null;
   onChange: (value: string) => void;
+}
+
+export interface InsertRequest {
+  text: string;
+  id: number;
 }
 
 export function Editor({
@@ -22,8 +29,10 @@ export function Editor({
   value,
   lineSeparator,
   label,
+  insertRequest,
   onChange,
 }: EditorProps) {
+  const insertedIdRef = useRef(insertRequest?.id ?? 0);
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const callbacksRef = useRef({ onChange });
@@ -74,6 +83,17 @@ export function Editor({
       });
     }
   }, [value]);
+
+  // Replaces the selection, so it lands at the cursor and Undo removes it.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !insertRequest || insertRequest.id === insertedIdRef.current) {
+      return;
+    }
+    insertedIdRef.current = insertRequest.id;
+    view.dispatch(view.state.replaceSelection(insertRequest.text));
+    view.focus();
+  }, [insertRequest]);
 
   return (
     <div
