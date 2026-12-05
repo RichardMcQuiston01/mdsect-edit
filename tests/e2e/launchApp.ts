@@ -23,13 +23,27 @@ export interface LaunchedApp {
   close: () => Promise<void>;
 }
 
+export interface LaunchOptions {
+  /**
+   * Pass the project folder on the command line, as the Explorer entry
+   * does, instead of choosing it with Open Folder.
+   */
+  viaCommandLine?: boolean;
+}
+
 /** Starts the built app and opens a fresh fixture project in it. */
-export async function launchWithProject(): Promise<LaunchedApp> {
+export async function launchWithProject(
+  options: LaunchOptions = {}
+): Promise<LaunchedApp> {
   const projectRoot = await createProjectFixture();
   // Chromium refuses to run as root (CI containers) without --no-sandbox.
   const asRoot = process.getuid?.() === 0;
   const app = await electron.launch({
-    args: [...(asRoot ? ['--no-sandbox'] : []), '.'],
+    args: [
+      ...(asRoot ? ['--no-sandbox'] : []),
+      '.',
+      ...(options.viaCommandLine ? [projectRoot] : []),
+    ],
   });
   // Answer the folder dialog with the fixture, since tests cannot click it.
   await answerFolderDialog(app, projectRoot);
@@ -39,7 +53,9 @@ export async function launchWithProject(): Promise<LaunchedApp> {
     electronApp.setPath('userData', folder);
   }, userData);
   const page = await app.firstWindow();
-  await page.getByRole('button', { name: 'Open Folder' }).click();
+  if (!options.viaCommandLine) {
+    await page.getByRole('button', { name: 'Open Folder' }).click();
+  }
   await page.getByTestId('file-list').waitFor();
   return {
     app,
