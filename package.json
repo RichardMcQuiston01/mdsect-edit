@@ -1,7 +1,7 @@
 {
   "name": "mdsect-editor",
   "productName": "MDSect Editor",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Windows app for editing a Markdown Project with the mdsect library.",
   "author": "Richard McQuiston <richard.mcquiston01@gmail.com>",
