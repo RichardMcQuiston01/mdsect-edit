@@ -80,8 +80,10 @@ Releases are built by the Release workflow when a `vX.Y.Z` tag is pushed on `mai
 1. On `dev`, set `version` in `package.json` and rename `Unreleased` in `CHANGELOG.md` to the new version.
 2. Merge `dev` into `staging`, then `staging` into `main`, with pull requests.
 3. Tag the merge commit on `main`, such as `git tag v0.1.0`, and push the tag.
-4. The workflow checks that the tag matches `package.json` and is on `main`. It runs every check, builds the installer, and uploads it with `latest.yml` to a draft release.
-5. Review the draft and publish it. Installed apps find the update the next time they start.
+4. The workflow checks that the tag matches `package.json` and is on `main`. It runs every check, builds the installer, and publishes it with `latest.yml` as a GitHub release.
+5. Installed apps find the update the next time they start. Edit the release notes on GitHub if you like.
+
+Push the tag, and let the workflow make the release. A release made by hand on GitHub only gets the files if the workflow runs within two hours of it.
 
 The installer is not signed yet, so Windows SmartScreen warns on first run. Add the `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` secrets to sign it.
 

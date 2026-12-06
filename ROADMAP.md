@@ -19,7 +19,7 @@ The app should let a user:
 - Insert a link to another file or section from a picker.
 - See link and layout problems, and reading-level scores, as they work.
 
-**Status:** M0 to M6 are done. Version 0.1.0 is ready to release.
+**Status:** M0 to M6 are done. Version 0.1.1 is the first release with an installer.
 
 [Back to Top](#roadmap)
 
@@ -60,7 +60,7 @@ Tauri was considered. It makes a smaller app, but it needs Rust and a Node sidec
 - **Moves are checked and undoable.** Apply first checks that no file changed since the preview. After the move, each file must match the preview, or the app puts every file back. Undo restores the old text only if the files still match the move, so it never loses later changes. Restyles work the same way. `ChangeSession` in `src/main/changes.ts` holds this logic for both.
 - **Fix layout edits text, not the file.** The Problems panel's fix runs `parseDoc` then `renderDoc` on the editor text, like a section edit. You see the change in the editor, Save writes it, and Ctrl+Z undoes it. This is safer than writing the file at once with `readDoc`, `renderDoc`, and `writeText`.
 - **Settings live in the user's profile** as `settings.json`: the grade limit (8 by default) and the author details for new projects.
-- **Releases are drafts.** A `vX.Y.Z` tag on `main` runs the Release workflow. It builds the NSIS installer and uploads it, with `latest.yml`, to a draft GitHub release. Publishing the draft is the last, human step.
+- **Releases publish on their own.** A `vX.Y.Z` tag on `main` runs the Release workflow. It runs every check, builds the NSIS installer, and publishes it with `latest.yml` as a GitHub release. Then it checks that the files are there. Releases were drafts at first, but that added a manual step and broke v0.1.0, so 0.1.1 dropped it.
 - **Updates come from GitHub releases** through `electron-updater`. The installed app checks at start and downloads in the background. A banner offers a restart, or the update installs on quit. Development runs never update.
 - **The Explorer entry** is written by the installer (`build/installer.nsh`) for the current user. It starts the app with the folder as its argument, and the app opens it as the project.
 - **mdsect is ESM only.** It runs in the main process, which is built as ESM. The renderer never imports it, not even its types.

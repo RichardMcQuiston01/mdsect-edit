@@ -55,7 +55,7 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - `npm run test:e2e`: build, then run the Playwright tests in `tests/e2e` against Electron. On Linux without a display, wrap it in `xvfb-run -a`.
 - `npm run lint`, `npm run typecheck`, `npm run format:check`: the same checks CI runs.
 - `npm run dist:win`: build the NSIS installer into `release/`.
-- Release: push a `vX.Y.Z` tag on `main` that matches `package.json`. `.github/workflows/release.yml` builds a draft GitHub release. See README Releasing.
+- Release: push a `vX.Y.Z` tag on `main` that matches `package.json`. `.github/workflows/release.yml` builds and publishes the GitHub release. See README Releasing.
 - `npx mdsect check README.md ROADMAP.md CHANGELOG.md`: check the docs layout, as CI does.
 
 ## Layout and conventions
