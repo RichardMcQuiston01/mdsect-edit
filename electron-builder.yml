@@ -21,10 +21,10 @@ nsis:
   createDesktopShortcut: true
   # Adds the "Open folder in MDSect Editor" Explorer entry.
   include: build/installer.nsh
-# The release workflow uploads the installer and latest.yml here as a draft
-# release. Publishing the draft makes the update visible to installed apps.
+# The release workflow uploads the installer and latest.yml here and
+# publishes the release. Installed apps see the update at their next start.
 publish:
   provider: github
   owner: RichardMcQuiston01
   repo: mdsect-edit
-  releaseType: draft
+  releaseType: release

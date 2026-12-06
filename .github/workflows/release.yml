@@ -1,8 +1,8 @@
 name: Release
 
-# Push a vX.Y.Z tag on main to build the Windows installer and upload it,
-# with latest.yml for auto-update, to a draft GitHub release. Review the
-# draft's notes, then publish it. Installed apps update once it is published.
+# Push a vX.Y.Z tag on main to build the Windows installer and publish it,
+# with latest.yml for auto-update, as a GitHub release. Installed apps find
+# the update at their next start.
 on:
   push:
     tags: ['v*.*.*']
@@ -63,7 +63,23 @@ jobs:
       - name: Check docs layout
         run: npx mdsect check README.md ROADMAP.md CHANGELOG.md
 
-      - name: Build and upload to a draft release
+      - name: Build and publish the release
         run: npm run dist:win -- --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # electron-builder skips an upload it cannot make (such as to a release
+      # published hours ago) and still exits 0, so check the files arrived.
+      - name: Check the release has the installer and latest.yml
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          assets="$(gh release view "${TAG}" --json assets --jq '.assets[].name')"
+          for name in "MDSect-Editor-Setup-${version}.exe" "MDSect-Editor-Setup-${version}.exe.blockmap" latest.yml; do
+            if ! grep -qxF "${name}" <<<"${assets}"; then
+              echo "::error::Release ${TAG} is missing ${name}. Read the build step's log for a skipped upload."
+              exit 1
+            fi
+          done
