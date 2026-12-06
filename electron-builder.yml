@@ -1,0 +1,30 @@
+appId: com.richardmcquiston.mdsect-editor
+productName: MDSect Editor
+copyright: Copyright (c) 2026 Richard McQuiston
+directories:
+  output: release/${version}
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.{map,md,ts,tsx}'
+asarUnpack: []
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: ${productName}-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  # Adds the "Open folder in MDSect Editor" Explorer entry.
+  include: build/installer.nsh
+# The release workflow uploads the installer and latest.yml here as a draft
+# release. Publishing the draft makes the update visible to installed apps.
+publish:
+  provider: github
+  owner: RichardMcQuiston01
+  repo: mdsect-edit
+  releaseType: draft
