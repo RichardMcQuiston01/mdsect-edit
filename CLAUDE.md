@@ -55,6 +55,7 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - `npm run test:e2e`: build, then run the Playwright tests in `tests/e2e` against Electron. On Linux without a display, wrap it in `xvfb-run -a`.
 - `npm run lint`, `npm run typecheck`, `npm run format:check`: the same checks CI runs.
 - `npm run dist:win`: build the NSIS installer into `release/`.
+- Release: push a `vX.Y.Z` tag on `main` that matches `package.json`. `.github/workflows/release.yml` builds a draft GitHub release. See README Releasing.
 - `npx mdsect check README.md ROADMAP.md CHANGELOG.md`: check the docs layout, as CI does.
 
 ## Layout and conventions
@@ -68,9 +69,10 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - Section edits go through `src/main/editing.ts`: `parseDoc`, one mdsect op, `renderDoc`. The renderer never edits Markdown structure itself.
 - Moves and restyles go through `ChangeSession` in `src/main/changes.ts`. `planMove` (`moves.ts`) runs `moveSections` on a temp copy, and `planRestyle` (`restyle.ts`) runs `restyle` in memory. Apply checks each file against the preview, and undo only restores files that still match the change.
 - New files and projects are made in `src/main/newFiles.ts`. It never overwrites a file.
+- `build/` holds the app icon and `installer.nsh`, the NSIS include for the Explorer entry. Auto-update lives in `src/main/updates.ts` and only runs in the installed app.
 - Settings (grade limit, author details) are read and written by `src/main/settings.ts`. Reading grades come from `src/main/reading.ts`.
 - Fix layout is a `sync` section edit: it changes the editor text, not the file.
-- The e2e fixture has `TARGET.md` (CRLF) as a move destination and `OLD.md` (old layout, a long sentence, and a broken link) for restyle and the quality panels. `launchApp.ts` points the app's settings at a temp folder.
+- The e2e fixture has `TARGET.md` (CRLF) as a move destination and `OLD.md` (old layout, a long sentence, and a broken link) for restyle and the quality panels. `launchApp.ts` points the app's settings at a temp folder, and `viaCommandLine` starts the app with the folder as an argument, as the Explorer entry does.
 - Read CodeMirror text with `state.sliceDoc()`. `doc.toString()` always joins lines with LF and would break CRLF files.
 - The window will not close while there are unsaved changes (`src/main/closeGuard.ts`). Scripts that type into the editor must answer the prompt before closing.
 - Relative imports use the `.ts` extension, so `node --test` can run sources directly.

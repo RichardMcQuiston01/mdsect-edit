@@ -5,6 +5,8 @@ import { app, BrowserWindow, shell } from 'electron';
 
 import { registerCloseGuard } from './closeGuard.ts';
 import { registerIpcHandlers } from './ipcHandlers.ts';
+import { folderFromArgs } from './launchArgs.ts';
+import { startUpdates } from './updates.ts';
 
 const mainDir = fileURLToPath(new URL('.', import.meta.url));
 
@@ -55,8 +57,10 @@ function createMainWindow(): BrowserWindow {
 app
   .whenReady()
   .then(() => {
-    registerIpcHandlers();
-    createMainWindow();
+    registerIpcHandlers(
+      folderFromArgs(process.argv, app.isPackaged, process.cwd())
+    );
+    startUpdates(createMainWindow());
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
         createMainWindow();

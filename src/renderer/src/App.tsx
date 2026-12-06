@@ -10,6 +10,7 @@ import type {
   SectionEdit,
   TextAnalysis,
 } from '../../shared/ipc.ts';
+import { AboutDialog } from './components/AboutDialog.tsx';
 import { AddSectionForm } from './components/AddSectionForm.tsx';
 import {
   ChoiceDialog,
@@ -64,7 +65,8 @@ interface MoveTarget {
 }
 
 /** Dialogs that open from a toolbar button. */
-type ToolDialog = 'link' | 'newFile' | 'newProject' | 'restyle' | 'settings';
+type ToolDialog =
+  'about' | 'link' | 'newFile' | 'newProject' | 'restyle' | 'settings';
 
 /** Used until the saved settings load. Matches the main process default. */
 const defaultGradeLimit = 8;
@@ -96,6 +98,8 @@ export function App() {
     null
   );
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  /** The version of a downloaded update, waiting for a restart. */
+  const [updateVersion, setUpdateVersion] = useState<string | null>(null);
   const [scrollRequest, setScrollRequest] = useState<ScrollRequest | null>(
     null
   );
@@ -297,6 +301,13 @@ export function App() {
     if (firstFile !== null) await loadFile(firstFile);
   }
 
+  /** Restarts into a downloaded update, after dealing with unsaved work. */
+  async function installUpdate(): Promise<void> {
+    if (!(await resolveUnsaved())) return;
+    const result = await window.mdsect.installUpdate();
+    if (!result.ok) setError(result.error);
+  }
+
   /** Opens a tool dialog that leaves the open file, after asking to save. */
   async function openLeavingDialog(kind: ToolDialog): Promise<void> {
     if (await resolveUnsaved()) setToolDialog(kind);
@@ -478,6 +489,33 @@ export function App() {
     window.mdsect.setDirty(dirty);
   }, [dirty]);
 
+  useEffect(() => window.mdsect.onUpdateReady(setUpdateVersion), []);
+
+  // A folder from the command line (the Explorer menu) opens at start.
+  const showProjectRef = useRef(showProject);
+  useEffect(() => {
+    showProjectRef.current = showProject;
+  });
+  useEffect(() => {
+    let active = true;
+    void window.mdsect.initialProject().then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      if (result.value !== null) {
+        void showProjectRef.current(
+          result.value,
+          result.value.files[0] ?? null
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     let active = true;
     void window.mdsect.getSettings().then((result) => {
@@ -561,6 +599,15 @@ export function App() {
         >
           Settings
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setToolDialog('about');
+          }}
+          className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100"
+        >
+          About
+        </button>
         {undoDepth > 0 && undoKind !== null && (
           <button
             type="button"
@@ -571,6 +618,25 @@ export function App() {
           </button>
         )}
       </header>
+
+      {updateVersion && (
+        <p
+          data-testid="update-ready"
+          className="flex items-center gap-3 border-b border-emerald-200 bg-emerald-50 px-4 py-1 text-sm text-emerald-900"
+        >
+          <span className="flex-1">
+            Version {updateVersion} is ready. It installs when you quit, or now
+            with a restart.
+          </span>
+          <button
+            type="button"
+            onClick={() => void installUpdate()}
+            className="rounded bg-emerald-700 px-2 py-0.5 font-medium text-white hover:bg-emerald-800"
+          >
+            Restart to update
+          </button>
+        </p>
+      )}
 
       {notice && !error && (
         <p
@@ -826,6 +892,14 @@ export function App() {
       {toolDialog === 'newFile' && project && (
         <NewFileDialog
           onCreated={(created) => void handleFileCreated(created)}
+          onClose={() => {
+            setToolDialog(null);
+          }}
+        />
+      )}
+
+      {toolDialog === 'about' && (
+        <AboutDialog
           onClose={() => {
             setToolDialog(null);
           }}

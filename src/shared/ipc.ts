@@ -201,6 +201,13 @@ export interface AppSettings {
   author: AuthorDefaults;
 }
 
+/** About the running app, for the About dialog. */
+export interface AppInfo {
+  version: string;
+  mdsectVersion: string;
+  electronVersion: string;
+}
+
 /** A project and the file to open first. */
 export interface CreatedFile {
   project: ProjectInfo;
@@ -223,6 +230,10 @@ export const ipcChannels = {
   linkTarget: 'project:link-target',
   createFile: 'project:create-file',
   newProject: 'project:new',
+  initialProject: 'project:initial',
+  appInfo: 'app:info',
+  updateReady: 'app:update-ready',
+  installUpdate: 'app:install-update',
   getSettings: 'settings:get',
   saveSettings: 'settings:save',
 } as const;
@@ -274,6 +285,17 @@ export interface EditorApi {
   newProject(
     request: NewProjectRequest
   ): Promise<IpcResult<CreatedFile | null>>;
+  /**
+   * The folder the app was started with, such as from the Explorer menu,
+   * opened as the project. Null when there is none, or after the first call.
+   */
+  initialProject(): Promise<IpcResult<ProjectInfo | null>>;
+  /** Versions for the About dialog. */
+  appInfo(): Promise<IpcResult<AppInfo>>;
+  /** Called with the new version once an update has downloaded. */
+  onUpdateReady(listener: (version: string) => void): () => void;
+  /** Restarts into the downloaded update. Save or discard changes first. */
+  installUpdate(): Promise<IpcResult<null>>;
   /** The saved settings, or defaults. */
   getSettings(): Promise<IpcResult<AppSettings>>;
   /** Saves the settings and returns them as stored. */

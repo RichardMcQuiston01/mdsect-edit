@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import {
   ipcChannels,
   type EditorApi,
+  type AppInfo,
   type AppSettings,
   type ChangePreview,
   type ChangeReport,
@@ -64,6 +65,18 @@ const api: EditorApi = {
   createFile: (request) => invoke<CreatedFile>(ipcChannels.createFile, request),
   newProject: (request) =>
     invoke<CreatedFile | null>(ipcChannels.newProject, request),
+  initialProject: () => invoke<ProjectInfo | null>(ipcChannels.initialProject),
+  appInfo: () => invoke<AppInfo>(ipcChannels.appInfo),
+  onUpdateReady: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, version: unknown) => {
+      if (typeof version === 'string') listener(version);
+    };
+    ipcRenderer.on(ipcChannels.updateReady, handler);
+    return () => {
+      ipcRenderer.off(ipcChannels.updateReady, handler);
+    };
+  },
+  installUpdate: () => invoke<null>(ipcChannels.installUpdate),
   getSettings: () => invoke<AppSettings>(ipcChannels.getSettings),
   saveSettings: (settings) =>
     invoke<AppSettings>(ipcChannels.saveSettings, settings),

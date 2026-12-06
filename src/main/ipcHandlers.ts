@@ -32,6 +32,9 @@ import {
 /** The folder the user opened. Only files inside it can be read. */
 let projectRoot: string | null = null;
 
+/** A folder from the command line, opened once when the window asks. */
+let initialFolder: string | null = null;
+
 /** Previews and undo for moves and restyles. Reset with the project. */
 let changeSession: ChangeSession | null = null;
 
@@ -139,7 +142,34 @@ function stage(planned: IpcResult<PlannedChange>) {
     : planned;
 }
 
-export function registerIpcHandlers(): void {
+declare const __MDSECT_VERSION__: string;
+
+export function registerIpcHandlers(startFolder: string | null): void {
+  initialFolder = startFolder;
+
+  ipcMain.handle(ipcChannels.initialProject, async () => {
+    const folder = initialFolder;
+    initialFolder = null;
+    if (folder === null) return { ok: true, value: null };
+    try {
+      return await useProject(folder);
+    } catch (error) {
+      return {
+        ok: false,
+        error: `Could not open ${folder}: ${errorText(error)}`,
+      };
+    }
+  });
+
+  ipcMain.handle(ipcChannels.appInfo, () => ({
+    ok: true,
+    value: {
+      version: app.getVersion(),
+      mdsectVersion: __MDSECT_VERSION__,
+      electronVersion: process.versions.electron,
+    },
+  }));
+
   ipcMain.handle(ipcChannels.openProject, (event) => openProject(event.sender));
 
   ipcMain.handle(ipcChannels.readFile, (_event, relativePath: unknown) => {

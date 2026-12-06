@@ -31,7 +31,8 @@
   },
   "dependencies": {
     "@richardmcquiston01/mdsect": "0.1.0",
-    "diff": "9.0.0"
+    "diff": "9.0.0",
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.2",
