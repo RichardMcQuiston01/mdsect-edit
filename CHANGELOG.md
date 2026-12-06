@@ -2,7 +2,14 @@
 
 [Back to README](./README.md)
 
-| [0.1.0 - 2026-12-06](#010---2026-12-06) |
+| [0.1.1 - 2026-12-06](#011---2026-12-06) | [0.1.0 - 2026-12-06](#010---2026-12-06) |
+
+## 0.1.1 - 2026-12-06
+
+- The Release workflow now publishes the release itself, instead of a draft. v0.1.0 has no installer, since its release was published by hand and the draft upload was skipped.
+- The Release workflow fails if the installer, its blockmap, or `latest.yml` is missing from the release.
+
+[Back to Top](#changelog)
 
 ## 0.1.0 - 2026-12-06
 
