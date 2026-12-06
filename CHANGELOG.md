@@ -2,9 +2,9 @@
 
 [Back to README](./README.md)
 
-| [Unreleased](#unreleased) |
+| [0.1.0 - 2026-12-06](#010---2026-12-06) |
 
-## Unreleased
+## 0.1.0 - 2026-12-06
 
 - M6 ship: a Release workflow builds the installer on a `vX.Y.Z` tag on `main` and uploads it to a draft GitHub release.
 - Auto-update from GitHub releases with `electron-updater` (pinned at 6.8.11). A banner offers **Restart to update**.

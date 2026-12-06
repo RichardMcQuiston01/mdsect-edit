@@ -19,7 +19,7 @@ The app should let a user:
 - Insert a link to another file or section from a picker.
 - See link and layout problems, and reading-level scores, as they work.
 
-**Status:** M0 to M5 are done. M6 (ship) is in progress on `feature/m6-ship`.
+**Status:** M0 to M6 are done. Version 0.1.0 is ready to release.
 
 [Back to Top](#roadmap)
 
