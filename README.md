@@ -78,7 +78,7 @@ npm ci
 Releases are built by the Release workflow when a `vX.Y.Z` tag is pushed on `main`.
 
 1. On `dev`, set `version` in `package.json` and rename `Unreleased` in `CHANGELOG.md` to the new version.
-2. Merge `dev` into `staging`, then `staging` into `main`, with pull requests.
+2. Merge `dev` into `main` with a pull request. Use a merge commit, not squash.
 3. Tag the merge commit on `main`, such as `git tag v0.1.0`, and push the tag.
 4. The workflow checks that the tag matches `package.json` and is on `main`. It runs every check, builds the installer, and publishes it with `latest.yml` as a GitHub release.
 5. Installed apps find the update the next time they start. Edit the release notes on GitHub if you like.

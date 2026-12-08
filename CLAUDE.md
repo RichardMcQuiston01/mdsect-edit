@@ -33,7 +33,7 @@ MDSect Editor is a planned Windows desktop app for creating and editing a "Markd
 
 Follow `.claude/skills/git-workflow/SKILL.md`.
 
-- Branches: `main`, `dev`, `staging`. New work goes on `feature/<name>` off `dev`, and fixes on `hotfix/<name>`.
+- Branches: `main` and `dev`. There is no `staging` branch, so `dev` merges straight into `main`. New work goes on `feature/<name>` off `dev`, and fixes on `hotfix/<name>`.
 - Merge PRs with a merge commit. Never squash or rebase. Never delete branches.
 - Conventional Commits, summary 50 characters or less, a body that explains why.
 - Author commits as Richard McQuiston <richard.mcquiston01@gmail.com>. The user pushes; do not try to push.
