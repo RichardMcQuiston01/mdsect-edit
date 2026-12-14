@@ -19,7 +19,9 @@ Work happens in a "Markdown Project": a folder of linked Markdown files. `README
 
 ## Getting Started
 
-MDSect Editor is in early development. There is no installer yet. These steps run it from source.
+To install the app, download `MDSect-Editor-Setup-<version>.exe` from the [latest release](https://github.com/RichardMcQuiston01/mdsect-edit/releases/latest) and run it. The installer is not signed yet, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**. The app updates itself when a new release comes out.
+
+The steps below run it from source, for development.
 
 ### Prerequisites
 
