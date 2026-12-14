@@ -49,7 +49,7 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 ## Commands
 
 - `npm ci`: install dependencies.
-- `npm run dev`: run the app with hot reload.
+- `npm run dev`: run the app with hot reload. `predev` runs `install-electron`, since Electron 45 has no install script and electron-vite needs the binary. Set `MDSECT_DEV_PORT` in `.env` (see `.env.example`) to change the dev server port.
 - `npm run build`: build `out/` with electron-vite.
 - `npm test`: run `node:test` on `src/**/*.test.ts` (Node 22 strips types, so there is no build step).
 - `npm run test:e2e`: build, then run the Playwright tests in `tests/e2e` against Electron. On Linux without a display, wrap it in `xvfb-run -a`.

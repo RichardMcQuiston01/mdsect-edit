@@ -47,6 +47,16 @@ npm ci
 | `npm run format:check` | Checks code formatting with Prettier. |
 | `npm run dist:win` | Builds the Windows installer into `release/`. |
 
+`npm run dev` downloads the Electron app the first time, if it is missing.
+
+### Settings
+
+To change a local setting, copy `.env.example` to `.env` and edit it. The `.env` file is not committed.
+
+| Setting | What it does |
+|---|---|
+| `MDSECT_DEV_PORT` | The port for the dev server in `npm run dev`. The default is 5173. Use a number from 1024 to 65535. If the port is in use, dev stops with an error. |
+
 ### Examples
 
 1. Start the app and choose **Open Folder**. Pick a folder of Markdown files.
