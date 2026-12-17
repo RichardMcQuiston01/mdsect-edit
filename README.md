@@ -19,7 +19,9 @@ Work happens in a "Markdown Project": a folder of linked Markdown files. `README
 
 ## Getting Started
 
-MDSect Editor is in early development. There is no installer yet. These steps run it from source.
+To install the app, download `MDSect-Editor-Setup-<version>.exe` from the [latest release](https://github.com/RichardMcQuiston01/mdsect-edit/releases/latest) and run it. The installer is not signed yet, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**. The app updates itself when a new release comes out.
+
+The steps below run it from source, for development.
 
 ### Prerequisites
 
@@ -46,6 +48,16 @@ npm ci
 | `npm run typecheck` | Checks types without building. |
 | `npm run format:check` | Checks code formatting with Prettier. |
 | `npm run dist:win` | Builds the Windows installer into `release/`. |
+
+`npm run dev` downloads the Electron app the first time, if it is missing.
+
+### Settings
+
+To change a local setting, copy `.env.example` to `.env` and edit it. The `.env` file is not committed.
+
+| Setting | What it does |
+|---|---|
+| `MDSECT_DEV_PORT` | The port for the dev server in `npm run dev`. The default is 5173. Use a number from 1024 to 65535. If the port is in use, dev stops with an error. |
 
 ### Examples
 

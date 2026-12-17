@@ -49,7 +49,7 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 ## Commands
 
 - `npm ci`: install dependencies.
-- `npm run dev`: run the app with hot reload.
+- `npm run dev`: run the app with hot reload. `predev` runs `install-electron`, since Electron 45 has no install script and electron-vite needs the binary. Set `MDSECT_DEV_PORT` in `.env` (see `.env.example`) to change the dev server port.
 - `npm run build`: build `out/` with electron-vite.
 - `npm test`: run `node:test` on `src/**/*.test.ts` (Node 22 strips types, so there is no build step).
 - `npm run test:e2e`: build, then run the Playwright tests in `tests/e2e` against Electron. On Linux without a display, wrap it in `xvfb-run -a`.
@@ -78,3 +78,4 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - Relative imports use the `.ts` extension, so `node --test` can run sources directly.
 - Prettier skips `*.md`. mdsect owns Markdown layout.
 - TypeScript is pinned to 6.0 until typescript-eslint supports 7.
+- `overrides` in `package.json` force `tar` 8 and `semver` 7.8.6 (in `electron-updater` and `app-builder-lib`) for audit fixes. Drop each one once its parent package ships the fix. Never run `npm audit fix --force`: it downgrades electron-builder and electron-updater.
