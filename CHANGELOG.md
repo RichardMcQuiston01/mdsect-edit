@@ -2,7 +2,15 @@
 
 [Back to README](./README.md)
 
-| [0.1.1 - 2026-12-06](#011---2026-12-06) | [0.1.0 - 2026-12-06](#010---2026-12-06) |
+| [Unreleased](#unreleased) | [0.1.1 - 2026-12-06](#011---2026-12-06) | [0.1.0 - 2026-12-06](#010---2026-12-06) |
+
+## Unreleased
+
+- `npm run dev` downloads the Electron app first if it is missing. Electron 45 no longer does this on install, so dev failed with "Electron uninstall".
+- Set `MDSECT_DEV_PORT` in a `.env` file to run the dev server on another port. `.env.example` shows how.
+- Fixed a "failed to resolve" warning from the dev server about `src/renderer/index.html`.
+
+[Back to Top](#changelog)
 
 ## 0.1.1 - 2026-12-06
 
