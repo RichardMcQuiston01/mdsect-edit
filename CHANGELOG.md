@@ -9,6 +9,7 @@
 - `npm run dev` downloads the Electron app first if it is missing. Electron 45 no longer does this on install, so dev failed with "Electron uninstall".
 - Set `MDSECT_DEV_PORT` in a `.env` file to run the dev server on another port. `.env.example` shows how.
 - Fixed a "failed to resolve" warning from the dev server about `src/renderer/index.html`.
+- Security: `package.json` overrides move `tar` to 8.x and `semver` to 7.8.6. This fixes a high `tar` advisory in the build tools and a `semver` advisory in `electron-updater`, which ships in the app. `npm audit --omit=dev` now finds nothing. The 11 moderate findings left are in build tools, with no fix yet but a downgrade.
 
 [Back to Top](#changelog)
 
