@@ -78,3 +78,4 @@ Follow `.claude/skills/git-workflow/SKILL.md`.
 - Relative imports use the `.ts` extension, so `node --test` can run sources directly.
 - Prettier skips `*.md`. mdsect owns Markdown layout.
 - TypeScript is pinned to 6.0 until typescript-eslint supports 7.
+- `overrides` in `package.json` force `tar` 8 and `semver` 7.8.6 (in `electron-updater` and `app-builder-lib`) for audit fixes. Drop each one once its parent package ships the fix. Never run `npm audit fix --force`: it downgrades electron-builder and electron-updater.
